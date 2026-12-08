@@ -39,6 +39,7 @@ interface ExportSummaryProps {
   isAuthenticated: boolean;
   savedRunsCount: number;
   computingMiniGrid: boolean;
+  networkCheck?: React.ReactNode;
 }
 
 const round1 = (m: number) => Math.round(m * 10) / 10;
@@ -102,6 +103,7 @@ export default function ExportSummary({
   isAuthenticated,
   savedRunsCount,
   computingMiniGrid,
+  networkCheck,
 }: ExportSummaryProps) {
   const poleCount = miniGridNodes.filter((n) => n.type === 'pole').length;
   const terminalCount = miniGridNodes.filter(
@@ -435,6 +437,8 @@ export default function ExportSummary({
             ' Per-item solver figures are unavailable for this session; run the solver again to compare item by item.'}
         </p>
       </div>
+
+      {networkCheck}
 
       {/* Export Options */}
       <div className='pt-4'>

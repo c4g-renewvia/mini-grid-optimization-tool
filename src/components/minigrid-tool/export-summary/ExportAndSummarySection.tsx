@@ -30,6 +30,7 @@ interface ExportAndSummarySectionProps {
   isAuthenticated: boolean;
   savedRunsCount: number;
   computingMiniGrid: boolean;
+  networkCheck?: React.ReactNode;
 }
 
 export default function ExportAndSummarySection({
@@ -56,6 +57,7 @@ export default function ExportAndSummarySection({
   isAuthenticated,
   savedRunsCount,
   computingMiniGrid,
+  networkCheck,
 }: ExportAndSummarySectionProps) {
   return (
     <section>
@@ -88,6 +90,7 @@ export default function ExportAndSummarySection({
         isAuthenticated={isAuthenticated}
         savedRunsCount={savedRunsCount}
         computingMiniGrid={computingMiniGrid}
+        networkCheck={networkCheck}
       />
     </section>
   );

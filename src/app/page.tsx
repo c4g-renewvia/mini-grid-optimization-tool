@@ -4,6 +4,7 @@ import React, {
   ChangeEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -31,6 +32,7 @@ import ExportAndSummarySection from '@/components/minigrid-tool/export-summary/E
 import { computeLiveTotal } from '@/components/minigrid-tool/export-summary/costs';
 import type { SolverSnapshot } from '@/components/minigrid-tool/export-summary/ExportSummary';
 
+import NetworkValidationSection from '@/components/minigrid-tool/network-validation/NetworkValidationSection';
 import SavedGridsSection from '@/components/minigrid-tool/SavedGridsSection';
 
 import MapControls from '@/components/minigrid-tool/MapControls';
@@ -1134,6 +1136,32 @@ export default function MiniGridToolPage() {
 
     const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
     return `${typeLabel} ${String(nextNumber).padStart(2, '0')}`;
+  };
+
+  const validationLimits = useMemo(
+    () => ({
+      poleToPoleMax: lowVoltagePoleToPoleMaxLength,
+      poleToTerminalMax: lowVoltagePoleToTerminalMaxLength,
+      poleToTerminalMin: lowVoltagePoleToTerminalMinLength,
+    }),
+    [
+      lowVoltagePoleToPoleMaxLength,
+      lowVoltagePoleToTerminalMaxLength,
+      lowVoltagePoleToTerminalMinLength,
+    ]
+  );
+
+  const focusNodes = (indices: number[]) => {
+    if (!map || indices.length === 0) return;
+    const pts = miniGridNodes.filter((n) => indices.includes(n.index));
+    if (pts.length === 0) return;
+    if (pts.length === 1) {
+      map.panTo({ lat: pts[0].lat, lng: pts[0].lng });
+      return;
+    }
+    const bounds = new google.maps.LatLngBounds();
+    pts.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
+    map.fitBounds(bounds, 120);
   };
 
   // Default the type when the dialog opens: source first, terminal after
@@ -3315,6 +3343,14 @@ export default function MiniGridToolPage() {
                   isAuthenticated={!!session?.user}
                   savedRunsCount={savedRuns.length}
                   computingMiniGrid={computingMiniGrid}
+                  networkCheck={
+                    <NetworkValidationSection
+                      nodes={miniGridNodes}
+                      edges={miniGridEdges}
+                      limits={validationLimits}
+                      onFocusNodes={focusNodes}
+                    />
+                  }
                 />
 
                 {/* 4. Saved Mini-grids Section */}
