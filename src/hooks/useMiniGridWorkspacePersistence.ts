@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import type { BaselineLayout } from './useBaselineLayout';
 import type {
   CostBreakdown,
   MiniGridEdge,
@@ -36,6 +37,8 @@ export interface PersistedMiniGridWorkspace {
   selectedSolverName: string;
   paramValues: Record<string, unknown>;
   useExistingPoles: boolean;
+  // Optional so workspaces saved before baselines existed still restore
+  baselineLayout?: BaselineLayout | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -85,6 +88,18 @@ function isCostBreakdown(value: unknown): value is CostBreakdown {
   );
 }
 
+function isBaselineLayout(value: unknown): value is BaselineLayout {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.nodes) &&
+    value.nodes.every(isMiniGridNode) &&
+    Array.isArray(value.edges) &&
+    value.edges.every(isMiniGridEdge) &&
+    isCostBreakdown(value.costBreakdown) &&
+    isFiniteNumber(value.solverOriginalCost)
+  );
+}
+
 function isPersistedWorkspace(
   value: unknown
 ): value is PersistedMiniGridWorkspace {
@@ -123,7 +138,10 @@ function isPersistedWorkspace(
     typeof value.showEdgeLengths === 'boolean' &&
     typeof value.selectedSolverName === 'string' &&
     isRecord(value.paramValues) &&
-    typeof value.useExistingPoles === 'boolean'
+    typeof value.useExistingPoles === 'boolean' &&
+    (value.baselineLayout === undefined ||
+      value.baselineLayout === null ||
+      isBaselineLayout(value.baselineLayout))
   );
 }
 

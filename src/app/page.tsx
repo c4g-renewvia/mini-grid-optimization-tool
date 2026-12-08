@@ -17,6 +17,7 @@ import {
   useMiniGridHistory,
   type HistoryState,
 } from '@/hooks/useMiniGridHistory';
+import { useBaselineLayout } from '@/hooks/useBaselineLayout';
 import { useLatestRef } from '@/hooks/useLatestRef';
 import { computeCostBreakdown } from '@/lib/minigrid/costBreakdown';
 import { haversineDistance } from '@/lib/minigrid/geo';
@@ -161,6 +162,8 @@ export default function MiniGridToolPage() {
   });
 
   const [solverOriginalCost, setSolverOriginalCost] = useState<number>(0);
+  const { baselineLayout, setBaselineLayout, captureBaseline, clearBaseline } =
+    useBaselineLayout();
   const [solverSnapshot, setSolverSnapshot] = useState<SolverSnapshot | null>(
     null
   );
@@ -266,9 +269,10 @@ export default function MiniGridToolPage() {
       setSelectedSolverName(workspace.selectedSolverName);
       setParamValues(workspace.paramValues);
       setUseExistingPoles(workspace.useExistingPoles);
+      setBaselineLayout(workspace.baselineLayout ?? null);
       shouldAutoFit.current = true;
     },
-    []
+    [setBaselineLayout]
   );
 
   useMiniGridWorkspacePersistence({
@@ -297,6 +301,7 @@ export default function MiniGridToolPage() {
       selectedSolverName,
       paramValues,
       useExistingPoles,
+      baselineLayout,
     },
     onRestore: restoreWorkspace,
     onError: setError,
@@ -1973,6 +1978,12 @@ export default function MiniGridToolPage() {
           // ─────────────────────────────────────────────────────
           // SAVE THE CORRECT NEW STATE TO HISTORY (this fixes redo)
           // ─────────────────────────────────────────────────────
+          captureBaseline({
+            nodes: validNodes,
+            edges: parsed.edges,
+            costBreakdown: newCostBreakdown,
+            solverOriginalCost: newCostBreakdown.grandTotal,
+          });
           saveState({
             miniGridNodes: validNodes,
             miniGridEdges: parsed.edges,
@@ -2277,12 +2288,35 @@ export default function MiniGridToolPage() {
       })
     );
     applyHistoryState(clearedState);
+    clearBaseline();
     markerDragRef.current = null;
     shouldAutoFit.current = true;
     setPendingPoint(null);
     setIsAddPointDialogOpen(false);
     setNewPointDetails({ name: '', type: 'terminal' });
     setIsDragOver(false);
+  };
+
+  const canRestoreBaseline =
+    baselineLayout !== null &&
+    baselineLayout.solverOriginalCost === solverOriginalCost;
+
+  const handleRestoreBaseline = () => {
+    if (!baselineLayout) return;
+    const restored = JSON.parse(JSON.stringify(baselineLayout));
+
+    setMiniGridNodes(restored.nodes);
+    setMiniGridEdges(restored.edges);
+    setCostBreakdown(restored.costBreakdown);
+    setSolverOriginalCost(restored.solverOriginalCost);
+    markerDragRef.current = null;
+
+    saveState({
+      miniGridNodes: restored.nodes,
+      miniGridEdges: restored.edges,
+      costBreakdown: restored.costBreakdown,
+      solverOriginalCost: restored.solverOriginalCost,
+    });
   };
 
   const handleResetMap = () => {
@@ -2299,6 +2333,7 @@ export default function MiniGridToolPage() {
 
     // Reset state
     setSolverOriginalCost(0);
+    clearBaseline();
     setMiniGridNodes(originalMiniGridNodes);
     setMiniGridEdges([]);
     setCostBreakdown({
@@ -2692,6 +2727,13 @@ export default function MiniGridToolPage() {
         highUnit: usedCosts?.highVoltageCostPerMeter ?? highVoltageCost,
       });
 
+      captureBaseline({
+        nodes: newMiniGridNodes,
+        edges: newMiniGridEdges,
+        costBreakdown: newCostBreakdown,
+        solverOriginalCost: baselineCost,
+      });
+
       // Save the CORRECT solved state to history
       saveState({
         miniGridNodes: newMiniGridNodes,
@@ -2992,6 +3034,13 @@ export default function MiniGridToolPage() {
       costBreakdown: savedCostBreakdown,
       solverOriginalCost: run.costBreakdown?.grandTotal || 0,
     };
+
+    captureBaseline({
+      nodes: newState.miniGridNodes,
+      edges: newState.miniGridEdges,
+      costBreakdown: newState.costBreakdown,
+      solverOriginalCost: newState.solverOriginalCost,
+    });
 
     // 1. Update React State
     setMiniGridNodes(newState.miniGridNodes);
@@ -3463,6 +3512,8 @@ export default function MiniGridToolPage() {
           }}
           onLocalOptimize={handleLocalOptimization}
           onReconnectGraph={handleReconnectGraph}
+          onRestoreBaseline={handleRestoreBaseline}
+          canRestoreBaseline={canRestoreBaseline}
           onReset={handleResetMap}
           onClear={handleClearMap}
           canClear={canClear && !loading}
