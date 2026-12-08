@@ -544,12 +544,12 @@ def test_local_optimization_kml_decreases_total_cost(
     )
     geometric_cost = (
         result.numPolesUsed * default_costs.poleCost
-        + sum(
+        + round(sum(
             LocalOptimization.haversine_meters(
                 edge.start.lat, edge.start.lng, edge.end.lat, edge.end.lng,
-            ) * default_costs.lowVoltageCostPerMeter
+            )
             for edge in result.edges
-        )
+        ), 1) * default_costs.lowVoltageCostPerMeter
     )
     assert result.totalCostEstimate == pytest.approx(round(geometric_cost, 2), abs=0.01)
 

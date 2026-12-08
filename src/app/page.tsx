@@ -90,7 +90,10 @@ const haversineDistance = (
 };
 
 const formatMeters = (m: number) =>
-  m.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  m.toLocaleString(undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
 const highVoltageColor = '#8B5CF6';
 const lowVoltageColor = '#3B82F6';
@@ -996,6 +999,8 @@ export default function MiniGridToolPage() {
             lowVoltageMeters: prev.lowVoltageMeters + costDiff.low,
             highVoltageMeters: prev.highVoltageMeters + costDiff.high,
             totalMeters: prev.totalMeters + costDiff.low + costDiff.high,
+            lowWireCost: prev.lowWireCost + costDiff.low * lowVoltageCost,
+            highWireCost: prev.highWireCost + costDiff.high * highVoltageCost,
             wireCost: prev.wireCost + addedWireCost,
             grandTotal: prev.grandTotal + addedWireCost,
           };
@@ -1486,7 +1491,7 @@ export default function MiniGridToolPage() {
       captureState({
         miniGridNodes: updatedNodes,
         miniGridEdges: [...miniGridEdges],
-        costBreakdown: { ...costBreakdown },
+        costBreakdown: { ...updatedCostBreakdown },
       })
     );
 
@@ -2607,18 +2612,27 @@ export default function MiniGridToolPage() {
         usedHighCostPerMeter: usedCosts?.highVoltageCostPerMeter,
       };
 
+      // Re-price meters rounded to 1 decimal so the baseline matches the Live Cost formula.
+      const baselineCost =
+        numPolesUsed * (usedCosts?.poleCost ?? poleCost) +
+        Math.round(totalLowVoltageMeters * 10) / 10 *
+          (usedCosts?.lowVoltageCostPerMeter ?? lowVoltageCost) +
+        Math.round(totalHighVoltageMeters * 10) / 10 *
+          (usedCosts?.highVoltageCostPerMeter ?? highVoltageCost);
+      newCostBreakdown.grandTotal = baselineCost;
+
       // Now update React state
       setMiniGridNodes(newMiniGridNodes);
       setMiniGridEdges(newMiniGridEdges);
       setCostBreakdown(newCostBreakdown);
-      setSolverOriginalCost(totalCostEstimate);
+      setSolverOriginalCost(baselineCost);
 
       // Save the CORRECT solved state to history
       saveState({
         miniGridNodes: newMiniGridNodes,
         miniGridEdges: newMiniGridEdges,
         costBreakdown: newCostBreakdown,
-        solverOriginalCost: totalCostEstimate,
+        solverOriginalCost: baselineCost,
       });
 
       shouldAutoFit.current = true;

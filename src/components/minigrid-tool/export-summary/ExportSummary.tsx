@@ -22,8 +22,13 @@ interface ExportSummaryProps {
   computingMiniGrid: boolean;
 }
 
+const round1 = (m: number) => Math.round(m * 10) / 10;
+
 const formatMeters = (m: number) =>
-  m.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  m.toLocaleString(undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
 const formatUSD = (v: number) =>
   v.toLocaleString(undefined, {
@@ -60,7 +65,12 @@ export default function ExportSummary({
   const terminalCount = miniGridNodes.filter(
     (n) => n.type === 'terminal'
   ).length;
-  const costDiff = costBreakdown.grandTotal - solverOriginalCost;
+  // Derive from the same values shown in the Live Cost breakdown so the total always matches
+  const liveTotal =
+    poleCount * poleCost +
+    round1(costBreakdown.lowVoltageMeters) * lowVoltageCost +
+    round1(costBreakdown.highVoltageMeters) * highVoltageCost;
+  const costDiff = liveTotal - solverOriginalCost;
   const isNegative = costDiff <= 0;
 
   return (
@@ -188,7 +198,7 @@ export default function ExportSummary({
           Live Cost
         </p>
         <p className='mt-1 text-4xl font-extrabold text-emerald-700 dark:text-emerald-300'>
-          ${formatUSD(costBreakdown.grandTotal)}
+          ${formatUSD(liveTotal)}
         </p>
         <div className='mt-4 grid grid-cols-2 gap-x-4 border-t border-emerald-200 pt-4 text-left text-[10px] text-emerald-600/70 dark:border-emerald-500/20 dark:text-emerald-400/70'>
           <div className='space-y-1'>
@@ -217,7 +227,7 @@ export default function ExportSummary({
               </p>
               <p className='font-medium text-emerald-800 dark:text-emerald-200'>
                 Total: $
-                {formatUSD(costBreakdown.lowVoltageMeters * lowVoltageCost)}
+                {formatUSD(round1(costBreakdown.lowVoltageMeters) * lowVoltageCost)}
               </p>
             </div>
             <div className='space-y-0.5'>
@@ -230,7 +240,7 @@ export default function ExportSummary({
               </p>
               <p className='font-medium text-emerald-800 dark:text-emerald-200'>
                 Total: $
-                {formatUSD(costBreakdown.highVoltageMeters * highVoltageCost)}
+                {formatUSD(round1(costBreakdown.highVoltageMeters) * highVoltageCost)}
               </p>
             </div>
           </div>
