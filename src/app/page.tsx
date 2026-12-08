@@ -17,6 +17,10 @@ import {
   useMiniGridHistory,
   type HistoryState,
 } from '@/hooks/useMiniGridHistory';
+import { useLatestRef } from '@/hooks/useLatestRef';
+import { computeCostBreakdown } from '@/lib/minigrid/costBreakdown';
+import { haversineDistance } from '@/lib/minigrid/geo';
+import { adjustPolesAfterMove } from '@/lib/minigrid/poleAdjustment';
 import {
   useMiniGridWorkspacePersistence,
   type PersistedMiniGridWorkspace,
@@ -39,6 +43,7 @@ import MapControls from '@/components/minigrid-tool/MapControls';
 
 import type {
   CostBreakdown,
+  LengthConstraints,
   MiniGridEdge,
   MiniGridNode,
   MiniGridRun,
@@ -72,26 +77,6 @@ function toLiteral(
   }
   return { lat: pos.lat as number, lng: pos.lng as number };
 }
-
-const haversineDistance = (
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-) => {
-  const R = 6371e3;
-  const deg2rad = (deg: number) => deg * (Math.PI / 180);
-  const dLat = deg2rad(lat2 - lat1);
-  const dLon = deg2rad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(deg2rad(lat1)) *
-      Math.cos(deg2rad(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
 
 const formatMeters = (m: number) =>
   m.toLocaleString(undefined, {
@@ -184,6 +169,20 @@ export default function MiniGridToolPage() {
   const [isDragOver, setIsDragOver] = useState(false);
   const [allowDragTerminals, setAllowDragTerminals] = useState(true);
   const allowDragTerminalsRef = useRef(true); // Add this line
+  const [insertPolesOnDrag, setInsertPolesOnDrag] = useState(true);
+  const insertPolesOnDragRef = useLatestRef(insertPolesOnDrag);
+  const lengthConstraintsRef = useLatestRef<LengthConstraints>({
+    low: {
+      poleToPoleMaxLength: lowVoltagePoleToPoleMaxLength,
+      poleToTerminalMaxLength: lowVoltagePoleToTerminalMaxLength,
+      poleToTerminalMinLength: lowVoltagePoleToTerminalMinLength,
+    },
+    high: {
+      poleToPoleMaxLength: highVoltagePoleToPoleLengthConstraint,
+      poleToTerminalMaxLength: highVoltagePoleToTerminalMaxLength,
+      poleToTerminalMinLength: highVoltagePoleToTerminalMinLength,
+    },
+  });
   const [showEdgeLengths, setShowEdgeLengths] = useState(true); // ← NEW
   const [showMarkerLabels, setShowMarkerLabels] = useState(true);
   const showMarkerLabelsRef = useRef(true);
@@ -261,6 +260,7 @@ export default function MiniGridToolPage() {
       );
       setSelectedCount(workspace.selectedCount);
       setAllowDragTerminals(workspace.allowDragTerminals);
+      setInsertPolesOnDrag(workspace.insertPolesOnDrag ?? true);
       setShowEdgeLengths(workspace.showEdgeLengths);
       restoredSolverName.current = workspace.selectedSolverName;
       setSelectedSolverName(workspace.selectedSolverName);
@@ -292,6 +292,7 @@ export default function MiniGridToolPage() {
       highVoltagePoleToTerminalMinLength,
       selectedCount,
       allowDragTerminals,
+      insertPolesOnDrag,
       showEdgeLengths,
       selectedSolverName,
       paramValues,
@@ -928,18 +929,11 @@ export default function MiniGridToolPage() {
             const isPoleToPole =
               edgeData.start.type === 'pole' && edgeData.end.type === 'pole';
 
-            let maxAllowedMeters: number;
-
-            if (isPoleToPole) {
-              maxAllowedMeters = isHighVoltage
-                ? highVoltagePoleToPoleLengthConstraint
-                : lowVoltagePoleToPoleMaxLength;
-            } else {
-              // Pole to Terminal (or Terminal to Pole)
-              maxAllowedMeters = isHighVoltage
-                ? highVoltagePoleToTerminalMaxLength
-                : lowVoltagePoleToTerminalMaxLength;
-            }
+            const voltageLimits =
+              lengthConstraintsRef.current[isHighVoltage ? 'high' : 'low'];
+            const maxAllowedMeters = isPoleToPole
+              ? voltageLimits.poleToPoleMaxLength
+              : voltageLimits.poleToTerminalMaxLength;
 
             if (distance > maxAllowedMeters) {
               exceedsLimit = true;
@@ -947,8 +941,8 @@ export default function MiniGridToolPage() {
           }
         });
 
-        // 3. ENFORCEMENT: If any rule is broken, snap back and EXIT
-        if (exceedsLimit) {
+        // 3. ENFORCEMENT: snap back, unless poles will be inserted on drop
+        if (exceedsLimit && !insertPolesOnDragRef.current) {
           marker.position = { lat: prevLat, lng: prevLng };
           return;
         }
@@ -1066,15 +1060,38 @@ export default function MiniGridToolPage() {
           return edge;
         });
 
+        // Over-long edges gain poles; shortened auto-pole chains collapse
+        const adjustment = insertPolesOnDragRef.current
+          ? adjustPolesAfterMove({
+              nodes: updatedNodes,
+              edges: updatedEdges,
+              movedNodeName: point.name,
+              limits: lengthConstraintsRef.current,
+            })
+          : null;
+        const finalNodes = adjustment?.nodes ?? updatedNodes;
+        const finalEdges = adjustment?.edges ?? updatedEdges;
+        const finalCostBreakdown = adjustment?.changed
+          ? computeCostBreakdown(
+              finalNodes,
+              finalEdges,
+              current,
+              current.costBreakdown.solverTerminalCount
+            )
+          : current.costBreakdown;
+
         // 3. Update React State with the newly calculated arrays
-        setMiniGridNodes(updatedNodes);
-        setMiniGridEdges(updatedEdges);
+        setMiniGridNodes(finalNodes);
+        setMiniGridEdges(finalEdges);
+        if (finalCostBreakdown !== current.costBreakdown) {
+          setCostBreakdown(finalCostBreakdown);
+        }
 
         // 4. Save to History EXACTLY the fresh state you just calculated
         current.saveState({
-          miniGridNodes: updatedNodes,
-          miniGridEdges: updatedEdges,
-          costBreakdown: current.costBreakdown,
+          miniGridNodes: finalNodes,
+          miniGridEdges: finalEdges,
+          costBreakdown: finalCostBreakdown,
           solverOriginalCost: current.solverOriginalCost,
         });
 
@@ -3366,6 +3383,8 @@ export default function MiniGridToolPage() {
                   onRandomCosts={generateRandomCosts}
                   miniGridNodes={miniGridNodes}
                   allowDragTerminals={allowDragTerminals}
+                  insertPolesOnDrag={insertPolesOnDrag}
+                  onInsertPolesOnDragChange={setInsertPolesOnDrag}
                   onAllowDragTerminalsChange={setAllowDragTerminals}
                   showEdgeLengths={showEdgeLengths}
                   onShowEdgeLengthsChange={setShowEdgeLengths}

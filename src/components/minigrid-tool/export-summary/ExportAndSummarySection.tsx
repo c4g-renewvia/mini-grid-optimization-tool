@@ -21,6 +21,8 @@ interface ExportAndSummarySectionProps {
   solverElapsedSeconds: number | null;
   allowDragTerminals: boolean;
   onAllowDragTerminalsChange: (value: boolean) => void;
+  insertPolesOnDrag: boolean;
+  onInsertPolesOnDragChange: (_insert: boolean) => void;
   showEdgeLengths: boolean; // ← NEW
   onShowEdgeLengthsChange: (_show: boolean) => void; // ← NEW
   showMarkerLabels: boolean;
@@ -50,6 +52,8 @@ export default function ExportAndSummarySection({
   showMarkerLabels,
   onShowMarkerLabelsChange,
   onAllowDragTerminalsChange,
+  insertPolesOnDrag,
+  onInsertPolesOnDragChange,
   onDownloadKml,
   onDownloadExcel,
   computingMiniGrid,
@@ -77,6 +81,8 @@ export default function ExportAndSummarySection({
         solverElapsedSeconds={solverElapsedSeconds}
         allowDragTerminals={allowDragTerminals}
         onAllowDragTerminalsChange={onAllowDragTerminalsChange}
+        insertPolesOnDrag={insertPolesOnDrag}
+        onInsertPolesOnDragChange={onInsertPolesOnDragChange}
         showEdgeLengths={showEdgeLengths}
         onShowEdgeLengthsChange={onShowEdgeLengthsChange}
         showMarkerLabels={showMarkerLabels}

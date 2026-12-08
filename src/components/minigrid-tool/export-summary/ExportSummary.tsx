@@ -30,6 +30,8 @@ interface ExportSummaryProps {
   solverElapsedSeconds: number | null;
   allowDragTerminals: boolean;
   onAllowDragTerminalsChange: (_allow: boolean) => void;
+  insertPolesOnDrag: boolean;
+  onInsertPolesOnDragChange: (_insert: boolean) => void;
   showEdgeLengths: boolean;
   onShowEdgeLengthsChange: (_show: boolean) => void;
   showMarkerLabels: boolean;
@@ -92,6 +94,8 @@ export default function ExportSummary({
   solverElapsedSeconds,
   allowDragTerminals,
   onAllowDragTerminalsChange,
+  insertPolesOnDrag,
+  onInsertPolesOnDragChange,
   showEdgeLengths, // ← NEW
   onShowEdgeLengthsChange, // ← NEW
   showMarkerLabels,
@@ -292,6 +296,27 @@ export default function ExportSummary({
                 Poles
               </span>{' '}
               can always be dragged)
+            </label>
+          </div>
+
+          {/* Insert poles when a drag exceeds the length limits */}
+          <div className='flex items-center gap-3'>
+            <input
+              type='checkbox'
+              id='insert-poles-on-drag'
+              checked={insertPolesOnDrag}
+              onChange={(e) => onInsertPolesOnDragChange(e.target.checked)}
+              className='h-5 w-5 rounded border-zinc-300 bg-white text-purple-600 focus:ring-purple-500 dark:border-zinc-600 dark:bg-zinc-800'
+            />
+            <label
+              htmlFor='insert-poles-on-drag'
+              className='cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300'
+            >
+              Add{' '}
+              <span className='text-yellow-600 dark:text-yellow-400'>
+                poles
+              </span>{' '}
+              along the wire when dragged past the length limit
             </label>
           </div>
 

@@ -30,6 +30,8 @@ export interface PersistedMiniGridWorkspace {
   highVoltagePoleToTerminalMinLength: number;
   selectedCount: number;
   allowDragTerminals: boolean;
+  // Optional so workspaces saved before this setting existed still restore
+  insertPolesOnDrag?: boolean;
   showEdgeLengths: boolean;
   selectedSolverName: string;
   paramValues: Record<string, unknown>;
@@ -116,6 +118,8 @@ function isPersistedWorkspace(
       'selectedCount',
     ].every((key) => isFiniteNumber(value[key])) &&
     typeof value.allowDragTerminals === 'boolean' &&
+    (value.insertPolesOnDrag === undefined ||
+      typeof value.insertPolesOnDrag === 'boolean') &&
     typeof value.showEdgeLengths === 'boolean' &&
     typeof value.selectedSolverName === 'string' &&
     isRecord(value.paramValues) &&
