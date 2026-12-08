@@ -4,10 +4,9 @@ import React from 'react';
 import TestDataGenerator from './TestDataGenerator';
 import FileUploadArea from './FileUploadArea';
 import MapSearchBar from './MapSearchBar';
+import SectionHeader from '../SectionHeader';
 
 interface DefineMarkersSectionProps {
-  isExpanded: boolean;
-  onToggle: () => void;
   map: google.maps.Map | null;
 
   // TestDataGenerator
@@ -31,8 +30,6 @@ interface DefineMarkersSectionProps {
 }
 
 export default function DefineMarkersSection({
-  isExpanded,
-  onToggle,
   map,
   selectedCount,
   onCountChange,
@@ -50,64 +47,22 @@ export default function DefineMarkersSection({
 }: DefineMarkersSectionProps) {
   return (
     <section>
-      {/* Collapsible Header */}
-      <button
-        onClick={onToggle}
-        className='mb-6 flex w-full items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 transition-all hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30'
-      >
-        <h2 className='text-xl font-bold text-emerald-700 dark:text-emerald-300'>
-          1. Define Markers
-        </h2>
-        <svg
-          className={`h-5 w-5 text-emerald-600 transition-transform dark:text-emerald-400 ${
-            isExpanded ? 'rotate-180' : ''
-          }`}
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            d='M19 14l-7 7m0 0l-7-7m7 7V3'
-          />
-        </svg>
-      </button>
+      <SectionHeader step={1} title='Define Markers' />
 
-      {/* Expanded Content */}
-      {isExpanded && (
-        <div className='space-y-4'>
-          {/* Instructions */}
-          <div className='rounded-xl border border-zinc-200 bg-white p-6 backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/50'>
-            <ul className='space-y-3 text-sm'>
-              <li className='flex items-start gap-3'>
-                <span className='mt-1 text-emerald-500'>•</span>
-                <span>
-                  <strong>Click</strong> on the map or use the methods below to place a marker(s). Click the{' '}
-                  <strong>×</strong> button to delete a marker.
-                </span>
-              </li>
-              <li className='flex items-start gap-3'>
-                <span className='mt-1 text-emerald-500'>•</span>
-                <span>
-                  <strong>Drag markers</strong> to adjust their placement. Edges
-                  cannot exceed constraints set in the Parameters Section.
-                </span>
-              </li>
-              <li className='flex items-start gap-3'>
-                <span className='mt-1 text-emerald-500'>•</span>
-                <span>
-                  <strong>Click on an Edge</strong> to delete it.
-                </span>
-              </li>
-            </ul>
-          </div>
+      <div className='space-y-3'>
+        {/* Instructions */}
+        <p className='px-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400'>
+          <strong>Click</strong> the map to place a marker (<strong>×</strong>{' '}
+          deletes it) · <strong>drag</strong> markers to adjust · click an{' '}
+          <strong>edge</strong> to delete it. Edges can&apos;t exceed the
+          constraints below.
+        </p>
 
-          {/* Google Maps Search Bar */}
-          <MapSearchBar map={map} onPlaceSelected={onPlaceSelected} />
+        {/* Google Maps Search Bar */}
+        <MapSearchBar map={map} onPlaceSelected={onPlaceSelected} />
 
-          {/* File Upload */}
+        {/* Import or generate side by side */}
+        <div className='grid grid-cols-2 items-stretch gap-3'>
           <FileUploadArea
             isDragOver={isDragOver}
             fileName={fileName}
@@ -119,8 +74,6 @@ export default function DefineMarkersSection({
             onDrop={onDrop}
             onFileSelect={onFileSelect}
           />
-
-          {/* Test Data Generator */}
           <TestDataGenerator
             selectedCount={selectedCount}
             onCountChange={onCountChange}
@@ -129,7 +82,7 @@ export default function DefineMarkersSection({
             error={error}
           />
         </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { computeLiveTotal } from './costs';
 import type { CostBreakdown, MiniGridNode } from '@/types/minigrid';
 
 export interface SolverSnapshot {
@@ -21,6 +22,10 @@ interface ExportSummaryProps {
   poleCost: number;
   lowVoltageCost: number;
   highVoltageCost: number;
+  onPoleCostChange: (_value: number) => void;
+  onLowVoltageCostChange: (_value: number) => void;
+  onHighVoltageCostChange: (_value: number) => void;
+  onRandomCosts: () => void;
   miniGridNodes: MiniGridNode[];
   solverElapsedSeconds: number | null;
   allowDragTerminals: boolean;
@@ -80,6 +85,10 @@ export default function ExportSummary({
   poleCost,
   lowVoltageCost,
   highVoltageCost,
+  onPoleCostChange,
+  onLowVoltageCostChange,
+  onHighVoltageCostChange,
+  onRandomCosts,
   miniGridNodes,
   solverElapsedSeconds,
   allowDragTerminals,
@@ -99,10 +108,14 @@ export default function ExportSummary({
     (n) => n.type === 'terminal'
   ).length;
   // Derive from the same values shown in the Live Cost breakdown so the total always matches
-  const liveTotal =
-    poleCount * poleCost +
-    round1(costBreakdown.lowVoltageMeters) * lowVoltageCost +
-    round1(costBreakdown.highVoltageMeters) * highVoltageCost;
+  const liveTotal = computeLiveTotal({
+    poleCount,
+    lowMeters: costBreakdown.lowVoltageMeters,
+    highMeters: costBreakdown.highVoltageMeters,
+    poleCost,
+    lowVoltageCost,
+    highVoltageCost,
+  });
   const costDiff = liveTotal - solverOriginalCost;
 
   const lowMeters = round1(costBreakdown.lowVoltageMeters);
@@ -125,6 +138,8 @@ export default function ExportSummary({
       unit: poleCost,
       unitSuffix: ' each',
       barColor: 'bg-yellow-500',
+      disabled: false,
+      onChange: onPoleCostChange,
       cost: poleCount * poleCost,
       solverCost: snapshot ? snapshot.poleCount * snapshot.poleUnit : null,
     },
@@ -134,6 +149,8 @@ export default function ExportSummary({
       unit: lowVoltageCost,
       unitSuffix: '/m',
       barColor: 'bg-blue-500',
+      disabled: false,
+      onChange: onLowVoltageCostChange,
       cost: lowMeters * lowVoltageCost,
       solverCost: snapshot ? snapshot.lowMeters * snapshot.lowUnit : null,
     },
@@ -143,6 +160,8 @@ export default function ExportSummary({
       unit: highVoltageCost,
       unitSuffix: '/m',
       barColor: 'bg-violet-500',
+      disabled: true,
+      onChange: onHighVoltageCostChange,
       cost: highMeters * highVoltageCost,
       solverCost: snapshot ? snapshot.highMeters * snapshot.highUnit : null,
     },
@@ -306,78 +325,87 @@ export default function ExportSummary({
           </span>
         </div>
 
-        {/* Component breakdown */}
+        {/* Component breakdown with editable unit costs */}
         <div className='px-5 pt-4 pb-2'>
-          <h4 className='mb-2 text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400'>
-            Where the money goes
-          </h4>
-          <table className='w-full text-left text-xs text-zinc-700 dark:text-zinc-300'>
-            <thead>
-              <tr className='text-[10px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400'>
-                <th className='pb-1 font-semibold'>Item</th>
-                <th className='pb-1 text-right font-semibold'>Solver</th>
-                <th className='pb-1 text-right font-semibold'>Yours</th>
-                <th className='pb-1 text-right font-semibold'>Change</th>
-              </tr>
-            </thead>
-            <tbody>
-              {components.map((c) => {
-                const delta =
-                  c.solverCost === null ? null : c.cost - c.solverCost;
-                return (
-                  <tr
-                    key={c.label}
-                    className='border-t border-zinc-100 align-top dark:border-zinc-800'
-                  >
-                    <td className='py-2'>
-                      <span className='font-semibold'>{c.label}</span>
-                      <span className='block text-[10px] text-zinc-500 dark:text-zinc-400'>
-                        {c.qty} × ${formatUSD(c.unit)}
+          <div className='mb-2 flex items-center justify-between'>
+            <h4 className='text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400'>
+              Unit costs &amp; breakdown
+            </h4>
+            <button
+              type='button'
+              onClick={onRandomCosts}
+              className='text-[11px] text-emerald-600 hover:underline dark:text-emerald-400'
+            >
+              Use realistic values
+            </button>
+          </div>
+          <div className='space-y-3'>
+            {components.map((c) => {
+              const delta =
+                c.solverCost === null ? null : c.cost - c.solverCost;
+              const share = liveTotal > 0 ? (c.cost / liveTotal) * 100 : 0;
+              return (
+                <div
+                  key={c.label}
+                  className='rounded-xl border border-zinc-200 p-3 dark:border-zinc-700'
+                >
+                  <div className='flex items-center justify-between gap-3'>
+                    <div className='min-w-0'>
+                      <p className='text-sm font-semibold text-zinc-800 dark:text-zinc-100'>
+                        {c.label}
+                      </p>
+                      <p className='text-[11px] text-zinc-500 dark:text-zinc-400'>
+                        {c.qty}
+                      </p>
+                    </div>
+                    <label className='flex items-center overflow-hidden rounded-lg border border-zinc-300 bg-white text-sm dark:border-zinc-600 dark:bg-zinc-900'>
+                      <span className='bg-zinc-50 px-2 py-1.5 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'>
+                        $
+                      </span>
+                      <input
+                        type='number'
+                        min='0'
+                        step='any'
+                        aria-label={`${c.label} unit cost`}
+                        value={c.unit}
+                        disabled={c.disabled}
+                        onChange={(e) =>
+                          c.onChange(parseFloat(e.target.value) || 0)
+                        }
+                        className='w-24 border-0 bg-transparent px-2 py-1.5 text-right text-zinc-900 focus:ring-2 focus:ring-emerald-500/30 disabled:opacity-50 dark:text-white'
+                      />
+                      <span className='bg-zinc-50 px-2 py-1.5 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'>
                         {c.unitSuffix}
                       </span>
-                      <span className='block h-1.5 w-full overflow-hidden rounded bg-zinc-100 dark:bg-zinc-800'>
-                        <span
-                          className={`block h-full ${c.barColor}`}
-                          style={{
-                            width: `${liveTotal > 0 ? (c.cost / liveTotal) * 100 : 0}%`,
-                          }}
-                        />
-                      </span>
-                    </td>
-                    <td className='py-2 text-right'>
+                    </label>
+                  </div>
+                  <div className='mt-2 h-1.5 w-full overflow-hidden rounded bg-zinc-100 dark:bg-zinc-800'>
+                    <div
+                      className={`h-full ${c.barColor}`}
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                  <div className='mt-2 flex items-baseline justify-between text-xs'>
+                    <span className='text-zinc-500 dark:text-zinc-400'>
+                      Solver{' '}
                       {c.solverCost === null
                         ? '—'
                         : `$${formatUSD(c.solverCost)}`}
-                    </td>
-                    <td className='py-2 text-right font-semibold'>
-                      ${formatUSD(c.cost)}
-                      <span className='block text-[10px] font-normal text-zinc-500 dark:text-zinc-400'>
-                        {liveTotal > 0
-                          ? ((c.cost / liveTotal) * 100).toFixed(0)
-                          : 0}
-                        %
+                    </span>
+                    <span className='text-sm font-bold text-zinc-800 dark:text-zinc-100'>
+                      ${formatUSD(c.cost)}{' '}
+                      <span className='text-[10px] font-normal text-zinc-500 dark:text-zinc-400'>
+                        ({share.toFixed(0)}%)
                       </span>
-                    </td>
-                    <td
-                      className={`py-2 text-right font-medium ${deltaColor(delta)}`}
-                    >
+                    </span>
+                    <span className={`font-medium ${deltaColor(delta)}`}>
                       {delta === null ? '—' : formatDelta(delta)}
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr className='border-t-2 border-zinc-200 font-bold dark:border-zinc-700'>
-                <td className='py-2'>Total</td>
-                <td className='py-2 text-right'>
-                  ${formatUSD(solverOriginalCost)}
-                </td>
-                <td className='py-2 text-right'>${formatUSD(liveTotal)}</td>
-                <td className={`py-2 text-right ${deltaColor(costDiff)}`}>
-                  {formatDelta(costDiff)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Key metrics */}
@@ -401,8 +429,8 @@ export default function ExportSummary({
         </div>
 
         <p className='border-t border-zinc-200 px-5 py-3 text-[10px] text-zinc-500 italic dark:border-zinc-700 dark:text-zinc-400'>
-          Costs cover poles and LV/HV conductors only, using the unit costs in
-          the Costs section. Change them there to update every figure above.
+          Costs cover poles and LV/HV conductors only. Edit a unit cost above
+          and every figure updates instantly.
           {snapshot === null &&
             ' Per-item solver figures are unavailable for this session; run the solver again to compare item by item.'}
         </p>
@@ -410,13 +438,13 @@ export default function ExportSummary({
 
       {/* Export Options */}
       <div className='pt-4'>
-        <h3 className='mb-4 text-xl font-semibold text-emerald-700 dark:text-emerald-300'>
+        <h3 className='mb-3 text-xl font-semibold text-emerald-700 dark:text-emerald-300'>
           Export Options
         </h3>
-        <div className='flex flex-col gap-3'>
+        <div className='grid grid-cols-2 gap-3'>
           <button
             onClick={onDownloadKml}
-            className='w-full rounded-xl bg-purple-600 py-4 font-semibold text-white hover:bg-purple-700 disabled:opacity-50 dark:text-white'
+            className='w-full rounded-xl bg-purple-600 px-2 py-3 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-50 dark:text-white'
           >
             📥 Download KML
           </button>
@@ -424,13 +452,13 @@ export default function ExportSummary({
           <button
             onClick={onSaveToDatabase}
             disabled={computingMiniGrid || savedRunsCount >= 10}
-            className='w-full rounded-xl bg-emerald-600 py-4 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 dark:text-white'
+            className='w-full rounded-xl bg-emerald-600 px-2 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 dark:text-white'
           >
-            💾 Save to My Mini-Grids
+            💾 Save Mini-Grid
           </button>
 
           {!isAuthenticated && (
-            <p className='text-center text-xs text-zinc-500 dark:text-zinc-400'>
+            <p className='col-span-2 text-center text-xs text-zinc-500 dark:text-zinc-400'>
               Sign in to save your mini-grid
             </p>
           )}

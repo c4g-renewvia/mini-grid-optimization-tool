@@ -13,7 +13,7 @@ METERS_PER_DEG_LAT = 111111.0
 
 
 @register_solver
-class TheoreticalBoundSteinerSolver(CandidateGeneration):
+class BaseAlgSteinerSolver(CandidateGeneration):
     """
     Construct a bounded-approximation network using terminal clusters and a backbone.
 
@@ -25,7 +25,7 @@ class TheoreticalBoundSteinerSolver(CandidateGeneration):
     """
 
     def __init__(self, request: SolverRequest):
-        """Initialize the theoretical solver and its pole-cost bound.
+        """Initialize the base algorithm solver and its pole-cost bound.
 
         Args:
             request: Input data and configuration for the solve operation.
@@ -176,7 +176,7 @@ class TheoreticalBoundSteinerSolver(CandidateGeneration):
                     term_coords=coords[term_indices],
                     disk_center_pole_coords=selected_centers,
                     R=R,
-                    title=f"Theoretical Cluster Cover - Step {len(disk_center_clusters)}",
+                    title=f"Base Alg Cluster Cover - Step {len(disk_center_clusters)}",
                 )
 
         if self.request.debug >= 2:
@@ -185,7 +185,7 @@ class TheoreticalBoundSteinerSolver(CandidateGeneration):
                 term_coords=coords[term_indices],
                 disk_center_pole_coords=final_centers,
                 R=R,
-                title=f"FINAL Theoretical Cluster Cover - {len(final_centers)} centers",
+                title=f"FINAL Base Alg Cluster Cover - {len(final_centers)} centers",
             )
 
         return disk_center_clusters
@@ -328,13 +328,13 @@ class TheoreticalBoundSteinerSolver(CandidateGeneration):
             source_idx
         )
         if self.request.debug >= 2:
-            self._plot_current_graph(best_graph, title="Theoretical solver - star graph")
+            self._plot_current_graph(best_graph, title="Base Alg solver - star graph")
 
         if self.request.debug >= 1:
             print("Step 3: Connect backbone from source through disk centers")
         best_graph = self._connect_backbone(best_graph, disk_center_pole_node_ids, coords, source_idx)
         if self.request.debug >= 2:
-            self._plot_current_graph(best_graph, title="Theoretical solver - star graph + backbone")
+            self._plot_current_graph(best_graph, title="Base Alg solver - star graph + backbone")
 
         # Step 4: Split long edges to satisfy R constraint
         if self.request.debug >= 1:
@@ -343,7 +343,7 @@ class TheoreticalBoundSteinerSolver(CandidateGeneration):
 
         if self.request.debug >= 1:
             n_poles = sum(1 for _, d in final_graph.nodes(data=True) if d.get('type') == 'pole')
-            print(f"TheoreticalBoundSteinerSolver completed. Final pole count: {n_poles}")
-            self._plot_current_graph(final_graph, title="Theoretical solver - final graph")
+            print(f"BaseAlgSteinerSolver completed. Final pole count: {n_poles}")
+            self._plot_current_graph(final_graph, title="Base Alg solver - final graph")
 
         return final_graph
