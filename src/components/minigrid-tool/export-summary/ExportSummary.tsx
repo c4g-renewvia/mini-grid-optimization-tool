@@ -35,9 +35,7 @@ interface ExportSummaryProps {
   showMarkerLabels: boolean;
   onShowMarkerLabelsChange: (_show: boolean) => void;
   onDownloadKml: () => void;
-  onSaveToDatabase: () => void;
-  isAuthenticated: boolean;
-  savedRunsCount: number;
+  onDownloadExcel: () => void;
   computingMiniGrid: boolean;
   networkCheck?: React.ReactNode;
 }
@@ -99,9 +97,7 @@ export default function ExportSummary({
   showMarkerLabels,
   onShowMarkerLabelsChange,
   onDownloadKml,
-  onSaveToDatabase,
-  isAuthenticated,
-  savedRunsCount,
+  onDownloadExcel,
   computingMiniGrid,
   networkCheck,
 }: ExportSummaryProps) {
@@ -171,27 +167,102 @@ export default function ExportSummary({
 
   const solverTerminals =
     snapshot?.terminalCount ?? costBreakdown.solverTerminalCount ?? 0;
-  const perConnection = (total: number, n: number) =>
-    n > 0 ? `$${formatUSD(total / n)}` : 'N/A';
-  const perKm = (total: number, m: number | null) =>
-    m && m > 0 ? `$${formatUSD(total / (m / 1000))}` : 'N/A';
-  const metrics = [
+  const ratio = (total: number, d: number) => (d > 0 ? total / d : null);
+
+  type Row = {
+    label: string;
+    base: number | null;
+    live: number | null;
+    fmt: (_v: number) => string;
+    group?: string;
+  };
+  const usd = (v: number) => `$${formatUSD(v)}`;
+  const rows: Row[] = [
     {
-      label: 'Per connection',
-      live: perConnection(liveTotal, terminalCount),
-      solver: perConnection(solverOriginalCost, solverTerminals),
+      group: 'Quantities',
+      label: 'Poles',
+      base: snapshot?.poleCount ?? null,
+      live: poleCount,
+      fmt: (v) => v.toLocaleString(),
     },
     {
-      label: 'Per km',
-      live: perKm(liveTotal, totalLiveMeters),
-      solver: perKm(solverOriginalCost, solverMeters),
+      label: 'LV wire',
+      base: snapshot?.lowMeters ?? null,
+      live: lowMeters,
+      fmt: (v) => `${formatMeters(v)} m`,
     },
     {
-      label: 'Network length',
-      live: `${formatKm(totalLiveMeters)} km`,
-      solver: solverMeters === null ? 'N/A' : `${formatKm(solverMeters)} km`,
+      label: 'HV wire',
+      base: snapshot?.highMeters ?? null,
+      live: highMeters,
+      fmt: (v) => `${formatMeters(v)} m`,
+    },
+    {
+      label: 'Total length',
+      base: solverMeters,
+      live: totalLiveMeters,
+      fmt: (v) => `${formatKm(v)} km`,
+    },
+    {
+      label: 'Terminals',
+      base: solverTerminals,
+      live: terminalCount,
+      fmt: (v) => v.toLocaleString(),
+    },
+    {
+      group: 'Costs',
+      label: 'Pole cost',
+      base: components[0].solverCost,
+      live: components[0].cost,
+      fmt: usd,
+    },
+    {
+      label: 'LV wire cost',
+      base: components[1].solverCost,
+      live: components[1].cost,
+      fmt: usd,
+    },
+    {
+      label: 'HV wire cost',
+      base: components[2].solverCost,
+      live: components[2].cost,
+      fmt: usd,
+    },
+    {
+      label: 'Total cost',
+      base: solverOriginalCost,
+      live: liveTotal,
+      fmt: usd,
+    },
+    {
+      group: 'Efficiency',
+      label: 'Cost / connection',
+      base: ratio(solverOriginalCost, solverTerminals),
+      live: ratio(liveTotal, terminalCount),
+      fmt: usd,
+    },
+    {
+      label: 'Cost / km',
+      base: solverMeters
+        ? ratio(solverOriginalCost, solverMeters / 1000)
+        : null,
+      live: ratio(liveTotal, totalLiveMeters / 1000),
+      fmt: usd,
+    },
+    {
+      label: 'Wire / connection',
+      base: solverMeters !== null ? ratio(solverMeters, solverTerminals) : null,
+      live: ratio(totalLiveMeters, terminalCount),
+      fmt: (v) => `${formatMeters(v)} m`,
     },
   ];
+  const perKmRow = rows.find((r) => r.label === 'Cost / km');
+  const kmRoseWithLessWire =
+    solverMeters !== null &&
+    totalLiveMeters < solverMeters - 0.05 &&
+    perKmRow?.base != null &&
+    perKmRow.live != null &&
+    perKmRow.live > perKmRow.base + 0.005;
   const isNegative = costDiff <= 0;
 
   return (
@@ -410,62 +481,119 @@ export default function ExportSummary({
           </div>
         </div>
 
-        {/* Key metrics */}
-        <div className='grid grid-cols-3 gap-2 px-5 pt-2 pb-4'>
-          {metrics.map((m) => (
-            <div
-              key={m.label}
-              className='rounded-xl bg-zinc-50 p-3 text-center dark:bg-zinc-800/60'
-            >
-              <p className='text-[10px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400'>
-                {m.label}
-              </p>
-              <p className='mt-1 text-sm font-bold text-zinc-800 dark:text-zinc-100'>
-                {m.live}
-              </p>
-              <p className='text-[10px] text-zinc-500 dark:text-zinc-400'>
-                Solver: {m.solver}
-              </p>
-            </div>
-          ))}
+        {/* Baseline vs modified comparison */}
+        <div className='px-5 pt-2 pb-4'>
+          <h4 className='mb-2 text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400'>
+            Baseline vs your layout
+          </h4>
+          <table className='w-full text-xs'>
+            <thead>
+              <tr className='text-[10px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400'>
+                <th className='py-1 text-left font-medium' />
+                <th className='py-1 text-right font-medium'>Baseline</th>
+                <th className='py-1 text-right font-medium'>Yours</th>
+                <th className='py-1 text-right font-medium'>Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const delta =
+                  r.base === null || r.live === null ? null : r.live - r.base;
+                const isTotal = r.label === 'Total cost';
+                return (
+                  <React.Fragment key={r.label}>
+                    {r.group && (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className='pt-3 pb-1 text-[10px] font-bold tracking-widest text-zinc-400 uppercase'
+                        >
+                          {r.group}
+                        </td>
+                      </tr>
+                    )}
+                    <tr
+                      className={`border-t border-zinc-100 dark:border-zinc-800 ${isTotal ? 'font-bold' : ''}`}
+                    >
+                      <td className='py-1.5 text-zinc-600 dark:text-zinc-300'>
+                        {r.label}
+                      </td>
+                      <td className='py-1.5 text-right text-zinc-500 tabular-nums dark:text-zinc-400'>
+                        {r.base === null ? '—' : r.fmt(r.base)}
+                      </td>
+                      <td className='py-1.5 text-right text-zinc-800 tabular-nums dark:text-zinc-100'>
+                        {r.live === null ? 'N/A' : r.fmt(r.live)}
+                      </td>
+                      <td
+                        className={`py-1.5 text-right tabular-nums ${deltaColor(delta === null ? null : Math.abs(delta) < 0.005 ? 0 : delta)}`}
+                      >
+                        {delta === null
+                          ? '—'
+                          : Math.abs(delta) < 0.005
+                            ? '0'
+                            : `${delta > 0 ? '+' : '-'}${r.fmt(Math.abs(delta))}`}
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+          {kmRoseWithLessWire && (
+            <p className='mt-2 text-[10px] text-zinc-400 italic'>
+              Cost / km can rise when wire is removed: poles add cost but no
+              length. Total cost and cost / connection are better efficiency
+              measures.
+            </p>
+          )}
         </div>
 
-        <p className='border-t border-zinc-200 px-5 py-3 text-[10px] text-zinc-500 italic dark:border-zinc-700 dark:text-zinc-400'>
-          Costs cover poles and LV/HV conductors only. Edit a unit cost above
-          and every figure updates instantly.
-          {snapshot === null &&
-            ' Per-item solver figures are unavailable for this session; run the solver again to compare item by item.'}
-        </p>
+        {snapshot === null && (
+          <p className='border-t border-zinc-200 px-5 py-3 text-[10px] text-zinc-500 italic dark:border-zinc-700 dark:text-zinc-400'>
+            Per-item solver figures are unavailable for this session; run the
+            solver again to compare item by item.
+          </p>
+        )}
       </div>
 
       {networkCheck}
 
       {/* Export Options */}
-      <div className='pt-4'>
-        <h3 className='mb-3 text-xl font-semibold text-emerald-700 dark:text-emerald-300'>
-          Export Options
-        </h3>
-        <div className='grid grid-cols-2 gap-3'>
-          <button
-            onClick={onDownloadKml}
-            className='w-full rounded-xl bg-purple-600 px-2 py-3 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-50 dark:text-white'
-          >
-            📥 Download KML
-          </button>
+      <div className='overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900/50'>
+        <div className='border-b border-zinc-200 px-5 py-3 dark:border-zinc-700'>
+          <h3 className='text-sm font-bold tracking-wide text-zinc-800 uppercase dark:text-zinc-100'>
+            Export
+          </h3>
+        </div>
 
-          <button
-            onClick={onSaveToDatabase}
-            disabled={computingMiniGrid || savedRunsCount >= 10}
-            className='w-full rounded-xl bg-emerald-600 px-2 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 dark:text-white'
-          >
-            💾 Save Mini-Grid
-          </button>
+        <div className='space-y-3 p-4'>
+          <div className='grid grid-cols-2 gap-3'>
+            <button
+              onClick={onDownloadExcel}
+              className='group flex flex-col items-start rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-800/50 dark:hover:border-emerald-500 dark:hover:bg-emerald-900/20'
+            >
+              <span className='text-xl'>📊</span>
+              <span className='mt-1 text-sm font-semibold text-zinc-800 dark:text-zinc-100'>
+                Excel workbook
+              </span>
+              <span className='text-[11px] text-zinc-500 dark:text-zinc-400'>
+                Costs, pole &amp; conductor schedules, checks
+              </span>
+            </button>
 
-          {!isAuthenticated && (
-            <p className='col-span-2 text-center text-xs text-zinc-500 dark:text-zinc-400'>
-              Sign in to save your mini-grid
-            </p>
-          )}
+            <button
+              onClick={onDownloadKml}
+              className='group flex flex-col items-start rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-left transition hover:border-purple-400 hover:bg-purple-50 dark:border-zinc-700 dark:bg-zinc-800/50 dark:hover:border-purple-500 dark:hover:bg-purple-900/20'
+            >
+              <span className='text-xl'>🌍</span>
+              <span className='mt-1 text-sm font-semibold text-zinc-800 dark:text-zinc-100'>
+                KML file
+              </span>
+              <span className='text-[11px] text-zinc-500 dark:text-zinc-400'>
+                Open the layout in Google Earth
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

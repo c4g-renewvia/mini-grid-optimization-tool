@@ -26,9 +26,7 @@ interface ExportAndSummarySectionProps {
   showMarkerLabels: boolean;
   onShowMarkerLabelsChange: (_show: boolean) => void;
   onDownloadKml: () => void;
-  onSaveToDatabase: () => void;
-  isAuthenticated: boolean;
-  savedRunsCount: number;
+  onDownloadExcel: () => void;
   computingMiniGrid: boolean;
   networkCheck?: React.ReactNode;
 }
@@ -53,9 +51,7 @@ export default function ExportAndSummarySection({
   onShowMarkerLabelsChange,
   onAllowDragTerminalsChange,
   onDownloadKml,
-  onSaveToDatabase,
-  isAuthenticated,
-  savedRunsCount,
+  onDownloadExcel,
   computingMiniGrid,
   networkCheck,
 }: ExportAndSummarySectionProps) {
@@ -86,9 +82,7 @@ export default function ExportAndSummarySection({
         showMarkerLabels={showMarkerLabels}
         onShowMarkerLabelsChange={onShowMarkerLabelsChange}
         onDownloadKml={onDownloadKml}
-        onSaveToDatabase={onSaveToDatabase}
-        isAuthenticated={isAuthenticated}
-        savedRunsCount={savedRunsCount}
+        onDownloadExcel={onDownloadExcel}
         computingMiniGrid={computingMiniGrid}
         networkCheck={networkCheck}
       />

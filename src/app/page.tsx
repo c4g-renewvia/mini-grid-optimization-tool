@@ -2707,6 +2707,36 @@ export default function MiniGridToolPage() {
     setHighVoltageCost(highVoltageCost);
   };
 
+  const downloadExcel = async () => {
+    const { buildWorkbook } =
+      await import('@/components/minigrid-tool/export-summary/buildWorkbook');
+    const wb = await buildWorkbook({
+      nodes: miniGridNodes,
+      edges: miniGridEdges,
+      solverName: selectedSolverName,
+      limits: validationLimits,
+      poleCost,
+      lowVoltageCost,
+      highVoltageCost,
+      baseline:
+        solverSnapshot &&
+        Math.abs(solverSnapshot.total - solverOriginalCost) < 0.01
+          ? solverSnapshot
+          : null,
+      generatedAt: new Date(),
+    });
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `minigrid_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const downloadKml = () => {
     const escapeXml = (str: string) =>
       str
@@ -3203,7 +3233,7 @@ export default function MiniGridToolPage() {
                   </button>
                 </div>
               )}
-              <div className='space-y-10'>
+              <div className='space-y-6'>
                 {/* 1. Define Marker Section */}
                 <DefineMarkersSection
                   map={map}
@@ -3255,6 +3285,7 @@ export default function MiniGridToolPage() {
                   }}
                 />
 
+                <hr className='border-zinc-200 dark:border-zinc-700' />
                 {/* 2. Costs & Solver Section - (your existing code) */}
                 {/* ==================== COSTS & SOLVER SECTION ==================== */}
                 {/* 2. Costs Section */}
@@ -3295,6 +3326,7 @@ export default function MiniGridToolPage() {
                   }
                 />
 
+                <hr className='border-zinc-200 dark:border-zinc-700' />
                 {/* 3. Solver Section */}
                 <SolverSection
                   solvers={solvers}
@@ -3317,6 +3349,7 @@ export default function MiniGridToolPage() {
                       : solverElapsedSeconds
                   }
                 />
+                <hr className='border-zinc-200 dark:border-zinc-700' />
                 {/* 3. Export & Summary Section */}
                 <ExportAndSummarySection
                   solverSnapshot={solverSnapshot}
@@ -3339,9 +3372,7 @@ export default function MiniGridToolPage() {
                   showMarkerLabels={showMarkerLabels}
                   onShowMarkerLabelsChange={setShowMarkerLabels}
                   onDownloadKml={downloadKml}
-                  onSaveToDatabase={handleSaveToDatabase}
-                  isAuthenticated={!!session?.user}
-                  savedRunsCount={savedRuns.length}
+                  onDownloadExcel={downloadExcel}
                   computingMiniGrid={computingMiniGrid}
                   networkCheck={
                     <NetworkValidationSection
@@ -3353,12 +3384,16 @@ export default function MiniGridToolPage() {
                   }
                 />
 
+                <hr className='border-zinc-200 dark:border-zinc-700' />
                 {/* 4. Saved Mini-grids Section */}
                 <SavedGridsSection
                   savedRuns={savedRuns}
                   loadingSaved={loadingSaved}
                   onLoadRun={loadSavedRun}
                   onDeleteRun={handleDeleteRun}
+                  onSave={handleSaveToDatabase}
+                  isAuthenticated={!!session?.user}
+                  saving={computingMiniGrid}
                 />
               </div>
             </div>

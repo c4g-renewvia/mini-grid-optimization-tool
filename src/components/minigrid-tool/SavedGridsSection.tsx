@@ -9,6 +9,9 @@ interface SavedGridsSectionProps {
   loadingSaved: boolean;
   onLoadRun: (_run: MiniGridRun) => void;
   onDeleteRun: (_runId: string, _runName?: string) => void;
+  onSave: () => void;
+  isAuthenticated: boolean;
+  saving: boolean;
 }
 
 export default function SavedGridsSection({
@@ -16,10 +19,30 @@ export default function SavedGridsSection({
   loadingSaved,
   onLoadRun,
   onDeleteRun,
+  onSave,
+  isAuthenticated,
+  saving,
 }: SavedGridsSectionProps) {
   return (
     <section>
       <SectionHeader title={`Saved Mini-grids (${savedRuns.length}/10)`} />
+      <button
+        onClick={onSave}
+        disabled={saving || savedRuns.length >= 10}
+        className='mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50'
+      >
+        <span>💾</span> Save to My Mini-Grids
+      </button>
+      {!isAuthenticated && (
+        <p className='mb-3 text-center text-xs text-zinc-500 dark:text-zinc-400'>
+          Sign in to save your mini-grid
+        </p>
+      )}
+      {isAuthenticated && savedRuns.length >= 10 && (
+        <p className='mb-3 text-center text-xs text-zinc-500 dark:text-zinc-400'>
+          Limit reached — delete a saved mini-grid to save another
+        </p>
+      )}
 
       <div className='rounded-xl border border-zinc-200 bg-white p-6 backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/50'>
         {loadingSaved ? (
