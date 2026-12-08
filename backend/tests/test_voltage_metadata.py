@@ -5,7 +5,7 @@ import pytest
 from mini_grid_solver.solvers.disk_based_steiner_solver import DiskBasedSteinerSolver
 from mini_grid_solver.solvers.local_opt import LocalOptimization
 from mini_grid_solver.solvers.mst_solver import SimpleMSTSolver
-from mini_grid_solver.solvers.theoretical_solver import TheoreticalBoundSteinerSolver
+from mini_grid_solver.solvers.base_alg_steiner_solver import BaseAlgSteinerSolver
 from mini_grid_solver.utils.models import (
     Costs,
     LengthConstraints,
@@ -168,7 +168,7 @@ def test_undirected_post_processing_rebuild_preserves_metadata(request_with_meta
 
 
 @pytest.mark.parametrize("solver_class", [
-    SimpleMSTSolver, DiskBasedSteinerSolver, TheoreticalBoundSteinerSolver,
+    SimpleMSTSolver, DiskBasedSteinerSolver, BaseAlgSteinerSolver,
 ])
 def test_solving_preserves_metadata_without_changing_solution(
     request_with_metadata, solver_class

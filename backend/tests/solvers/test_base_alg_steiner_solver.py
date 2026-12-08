@@ -2,7 +2,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from mini_grid_solver.solvers.theoretical_solver import TheoreticalBoundSteinerSolver
+from mini_grid_solver.solvers.base_alg_steiner_solver import BaseAlgSteinerSolver
 from mini_grid_solver.utils.models import (
     Costs,
     LengthConstraints,
@@ -13,15 +13,15 @@ from mini_grid_solver.utils.models import (
 
 
 def make_solver(beta=1000.0):
-    """Create a theoretical solver with a configurable star-length bound.
+    """Create a base algorithm solver with a configurable star-length bound.
 
     Args:
         beta: Maximum minimum-star length in meters.
 
     Returns:
-        TheoreticalBoundSteinerSolver: A solver with source and terminal inputs.
+        BaseAlgSteinerSolver: A solver with source and terminal inputs.
     """
-    return TheoreticalBoundSteinerSolver(SolverRequest(
+    return BaseAlgSteinerSolver(SolverRequest(
         nodes=[
             Node(index=0, name="Source", type="source", lat=0.0, lng=0.0),
             Node(index=1, name="Terminal", type="terminal", lat=0.001, lng=0.0),
@@ -122,7 +122,7 @@ def test_empty_and_coincident_terminals(monkeypatch):
 
 def test_solution_preserves_anchor_edges_and_splits_backbone():
     """Verify anchor placement, zero-length edges, connectivity, and span limits."""
-    solver = TheoreticalBoundSteinerSolver(SolverRequest(
+    solver = BaseAlgSteinerSolver(SolverRequest(
         nodes=[
             Node(index=0, name="Source", type="source", lat=-0.002, lng=0.0),
             Node(index=1, name="Anchor", type="terminal", lat=0.0, lng=0.0),

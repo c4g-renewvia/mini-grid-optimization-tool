@@ -15,6 +15,8 @@ export interface MiniGridNode {
   lat: number;
   lng: number;
   type: 'source' | 'terminal' | 'pole' | 'info' | 'pme';
+  // Set on poles added by drag-time pole insertion; only these may be auto-removed
+  autoInserted?: boolean;
 }
 
 // ====================== SERVER / BACKEND CONTRACT TYPES ======================

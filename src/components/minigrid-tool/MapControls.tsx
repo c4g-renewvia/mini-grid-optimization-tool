@@ -9,6 +9,8 @@ interface MapControlsProps {
   onRedo: () => void;
   onLocalOptimize: () => void;
   onReconnectGraph: () => void;   // ← NEW
+  onRestoreBaseline: () => void;
+  canRestoreBaseline: boolean;
   onReset: () => void;
   onClear: () => void;
   canClear: boolean;
@@ -24,6 +26,8 @@ export default function MapControls({
                                       onRedo,
                                       onLocalOptimize,
                                       onReconnectGraph,   // ← NEW
+                                      onRestoreBaseline,
+                                      canRestoreBaseline,
                                       onReset,
                                       onClear,
                                       canClear,
@@ -137,6 +141,19 @@ export default function MapControls({
           <path strokeLinecap='round' strokeLinejoin='round' d='M21 10h-10a8 8 0 00-8 8v2m18-10l-6 6-6-6' />
         </svg>
         <span>Redo</span>
+      </button>
+
+      {/* Restore Baseline Button */}
+      <button
+        onClick={onRestoreBaseline}
+        disabled={!canRestoreBaseline || isOptimizing}
+        className='flex w-full items-center justify-center gap-1.5 rounded-2xl bg-purple-600 px-3 py-2 text-[11px] font-medium text-white shadow-2xl transition-all hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 md:px-5 md:py-3 md:text-sm md:gap-2 md:w-auto'
+        title='Restore the original solver layout, discarding manual edits (can be undone)'
+      >
+        <svg xmlns='http://www.w3.org/2000/svg' className='h-4 w-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2.5}>
+          <path strokeLinecap='round' strokeLinejoin='round' d='M3 12a9 9 0 109-9 9 9 0 00-6.36 2.64L3 8m0-5v5h5' />
+        </svg>
+        <span>Baseline</span>
       </button>
 
       {/* Reset Button */}

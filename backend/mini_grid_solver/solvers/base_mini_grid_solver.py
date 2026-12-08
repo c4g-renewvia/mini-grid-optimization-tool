@@ -160,6 +160,9 @@ class BaseMiniGridSolver(
         low_cost_m = self._costs.lowVoltageCostPerMeter
         high_cost_m = self._costs.highVoltageCostPerMeter
 
+        # Meters are reported to 1 decimal; price the rounded values so displayed totals reconcile
+        total_low_m = round(total_low_m, 1)
+        total_high_m = round(total_high_m, 1)
         low_wire_cost = total_low_m * low_cost_m
         high_wire_cost = total_high_m * high_cost_m
         total_wire_cost = low_wire_cost + high_wire_cost
@@ -168,10 +171,10 @@ class BaseMiniGridSolver(
         return SolverResult(
             edges=edges,
             nodes=nodes,
-            totalLowVoltageMeters=round(total_low_m, 2),
-            totalHighVoltageMeters=round(total_high_m, 2),
+            totalLowVoltageMeters=total_low_m,
+            totalHighVoltageMeters=total_high_m,
             numPolesUsed=num_poles,
-            totalEdgeLengthMeters=round(total_low_m + total_high_m, 2),
+            totalEdgeLengthMeters=round(total_low_m + total_high_m, 1),
             poleCostEstimate=round(num_poles * pole_cost, 2),
             lowWireCostEstimate=round(low_wire_cost, 2),
             highWireCostEstimate=round(high_wire_cost, 2),
