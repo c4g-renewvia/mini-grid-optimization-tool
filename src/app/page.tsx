@@ -28,6 +28,7 @@ import CostsSection from '@/components/minigrid-tool/costs-solver/CostsSection';
 import SolverSection from '@/components/minigrid-tool/costs-solver/SolverSection';
 
 import ExportAndSummarySection from '@/components/minigrid-tool/export-summary/ExportAndSummarySection';
+import type { SolverSnapshot } from '@/components/minigrid-tool/export-summary/ExportSummary';
 
 import SavedGridsSection from '@/components/minigrid-tool/SavedGridsSection';
 
@@ -172,12 +173,18 @@ export default function MiniGridToolPage() {
   });
 
   const [solverOriginalCost, setSolverOriginalCost] = useState<number>(0);
+  const [solverSnapshot, setSolverSnapshot] = useState<SolverSnapshot | null>(
+    null
+  );
 
   const [selectedCount, setSelectedCount] = useState<number>(10);
   const [isDragOver, setIsDragOver] = useState(false);
   const [allowDragTerminals, setAllowDragTerminals] = useState(true);
   const allowDragTerminalsRef = useRef(true); // Add this line
   const [showEdgeLengths, setShowEdgeLengths] = useState(true); // ← NEW
+  const [showMarkerLabels, setShowMarkerLabels] = useState(true);
+  const showMarkerLabelsRef = useRef(true);
+  const showEdgeLengthsRef = useRef(true);
 
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
@@ -543,10 +550,21 @@ export default function MiniGridToolPage() {
   }, [loadMapsApiKey, applyMapsApiKey]);
 
   useEffect(() => {
+    showMarkerLabelsRef.current = showMarkerLabels;
+    markersRef.current.forEach((marker) => {
+      const label = (
+        marker.content as HTMLElement | null
+      )?.querySelector<HTMLElement>('[data-marker-label]');
+      if (label) label.style.display = showMarkerLabels ? '' : 'none';
+    });
+  }, [showMarkerLabels]);
+
+  useEffect(() => {
     allowDragTerminalsRef.current = allowDragTerminals;
   }, [allowDragTerminals]);
 
   useEffect(() => {
+    showEdgeLengthsRef.current = showEdgeLengths;
     lengthLabelsRef.current.forEach((label) => {
       if (label) {
         label.map = showEdgeLengths ? map : null;
@@ -843,6 +861,8 @@ export default function MiniGridToolPage() {
       labelSpan.style.fontWeight = 'bold';
       labelSpan.style.textShadow = '0 0 3px black';
       labelSpan.style.pointerEvents = 'none';
+      labelSpan.dataset.markerLabel = 'true';
+      if (!showMarkerLabelsRef.current) labelSpan.style.display = 'none';
 
       // Assemble in correct order
       content.appendChild(iconWrapper);
@@ -1271,7 +1291,7 @@ export default function MiniGridToolPage() {
 
       const lengthLabel = new google.maps.marker.AdvancedMarkerElement({
         position: { lat: midLat, lng: midLng },
-        map,
+        map: showEdgeLengthsRef.current ? map : null,
         content: labelContent,
         zIndex: 10, // above polylines
       });
@@ -1420,7 +1440,9 @@ export default function MiniGridToolPage() {
         toast({
           title: 'Could not load solvers',
           description:
-            err instanceof Error ? err.message : 'Solver backend is unavailable.',
+            err instanceof Error
+              ? err.message
+              : 'Solver backend is unavailable.',
           variant: 'destructive',
         });
       }
@@ -2594,9 +2616,8 @@ export default function MiniGridToolPage() {
       }));
 
       const newCostBreakdown = {
-        solverTerminalCount: miniGridNodes.filter(
-          (n) => n.type === 'terminal'
-        ).length,
+        solverTerminalCount: miniGridNodes.filter((n) => n.type === 'terminal')
+          .length,
         lowVoltageMeters: totalLowVoltageMeters,
         highVoltageMeters: totalHighVoltageMeters,
         totalMeters: totalLowVoltageMeters + totalHighVoltageMeters,
@@ -2615,9 +2636,9 @@ export default function MiniGridToolPage() {
       // Re-price meters rounded to 1 decimal so the baseline matches the Live Cost formula.
       const baselineCost =
         numPolesUsed * (usedCosts?.poleCost ?? poleCost) +
-        Math.round(totalLowVoltageMeters * 10) / 10 *
+        (Math.round(totalLowVoltageMeters * 10) / 10) *
           (usedCosts?.lowVoltageCostPerMeter ?? lowVoltageCost) +
-        Math.round(totalHighVoltageMeters * 10) / 10 *
+        (Math.round(totalHighVoltageMeters * 10) / 10) *
           (usedCosts?.highVoltageCostPerMeter ?? highVoltageCost);
       newCostBreakdown.grandTotal = baselineCost;
 
@@ -2626,6 +2647,16 @@ export default function MiniGridToolPage() {
       setMiniGridEdges(newMiniGridEdges);
       setCostBreakdown(newCostBreakdown);
       setSolverOriginalCost(baselineCost);
+      setSolverSnapshot({
+        total: baselineCost,
+        poleCount: numPolesUsed,
+        lowMeters: Math.round(totalLowVoltageMeters * 10) / 10,
+        highMeters: Math.round(totalHighVoltageMeters * 10) / 10,
+        terminalCount: newCostBreakdown.solverTerminalCount,
+        poleUnit: usedCosts?.poleCost ?? poleCost,
+        lowUnit: usedCosts?.lowVoltageCostPerMeter ?? lowVoltageCost,
+        highUnit: usedCosts?.highVoltageCostPerMeter ?? highVoltageCost,
+      });
 
       // Save the CORRECT solved state to history
       saveState({
@@ -3260,6 +3291,7 @@ export default function MiniGridToolPage() {
 
               {/* 3. Export & Summary Section */}
               <ExportAndSummarySection
+                solverSnapshot={solverSnapshot}
                 isExpanded={expandedSections.export}
                 onToggle={() => toggleSection('export')}
                 // ExportSummary props
@@ -3274,6 +3306,8 @@ export default function MiniGridToolPage() {
                 onAllowDragTerminalsChange={setAllowDragTerminals}
                 showEdgeLengths={showEdgeLengths}
                 onShowEdgeLengthsChange={setShowEdgeLengths}
+                showMarkerLabels={showMarkerLabels}
+                onShowMarkerLabelsChange={setShowMarkerLabels}
                 onDownloadKml={downloadKml}
                 onSaveToDatabase={handleSaveToDatabase}
                 isAuthenticated={!!session?.user}

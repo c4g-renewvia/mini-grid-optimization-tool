@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import ExportSummary from './ExportSummary';
+import ExportSummary, { type SolverSnapshot } from './ExportSummary';
 import type { CostBreakdown, MiniGridNode } from '@/types/minigrid';
 
 interface ExportAndSummarySectionProps {
@@ -9,6 +9,7 @@ interface ExportAndSummarySectionProps {
   onToggle: () => void;
 
   // ExportSummary props
+  solverSnapshot?: SolverSnapshot | null;
   costBreakdown: CostBreakdown;
   solverOriginalCost: number;
   poleCost: number;
@@ -18,8 +19,10 @@ interface ExportAndSummarySectionProps {
   solverElapsedSeconds: number | null;
   allowDragTerminals: boolean;
   onAllowDragTerminalsChange: (value: boolean) => void;
-  showEdgeLengths: boolean;           // ← NEW
+  showEdgeLengths: boolean; // ← NEW
   onShowEdgeLengthsChange: (_show: boolean) => void; // ← NEW
+  showMarkerLabels: boolean;
+  onShowMarkerLabelsChange: (_show: boolean) => void;
   onDownloadKml: () => void;
   onSaveToDatabase: () => void;
   isAuthenticated: boolean;
@@ -30,6 +33,7 @@ interface ExportAndSummarySectionProps {
 export default function ExportAndSummarySection({
   isExpanded,
   onToggle,
+  solverSnapshot,
   costBreakdown,
   solverOriginalCost,
   poleCost,
@@ -40,6 +44,8 @@ export default function ExportAndSummarySection({
   allowDragTerminals,
   showEdgeLengths,
   onShowEdgeLengthsChange,
+  showMarkerLabels,
+  onShowMarkerLabelsChange,
   onAllowDragTerminalsChange,
   onDownloadKml,
   onSaveToDatabase,
@@ -77,6 +83,7 @@ export default function ExportAndSummarySection({
       {/* Expanded Content */}
       {isExpanded && (
         <ExportSummary
+          solverSnapshot={solverSnapshot}
           costBreakdown={costBreakdown}
           solverOriginalCost={solverOriginalCost}
           poleCost={poleCost}
@@ -88,6 +95,8 @@ export default function ExportAndSummarySection({
           onAllowDragTerminalsChange={onAllowDragTerminalsChange}
           showEdgeLengths={showEdgeLengths}
           onShowEdgeLengthsChange={onShowEdgeLengthsChange}
+          showMarkerLabels={showMarkerLabels}
+          onShowMarkerLabelsChange={onShowMarkerLabelsChange}
           onDownloadKml={onDownloadKml}
           onSaveToDatabase={onSaveToDatabase}
           isAuthenticated={isAuthenticated}
