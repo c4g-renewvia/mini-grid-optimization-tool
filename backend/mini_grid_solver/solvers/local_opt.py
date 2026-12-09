@@ -26,7 +26,15 @@ class LocalOptimization(BaseMiniGridSolver):
             The optimized directed graph.
         """
         graph = self.build_graph_from_nodes(self._nodes, self._edges, directed=True)
+        # Client-supplied edge lengths may be stale after nodes were dragged.
+        self._recompute_all_edges(graph)
 
-        final_graph = self._post_solver_opt(graph)
+        optimized = self._post_solver_opt(graph)
 
-        return final_graph
+        # Re-route the tree around the moved nodes, then polish again.
+        nodes = [Node(index=i, **d) for i, d in optimized.nodes(data=True)]
+        rebuilt = self.build_graph_from_nodes(nodes, directed=True)
+        rebuilt = self._minimum_spanning_arborescence_w_attrs(rebuilt)
+        rebuilt = self._post_solver_opt(rebuilt)
+
+        return min([graph, optimized, rebuilt], key=self._compute_total_cost)

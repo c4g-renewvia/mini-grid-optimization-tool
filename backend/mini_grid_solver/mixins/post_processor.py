@@ -306,10 +306,9 @@ class PostProcessingMixin:
 
             # Update both the edge data and the stored attributes
             graph[u][v]['length'] = length
-            graph[u][v]['weight'] = self.calc_edge_weight(
-                length,
-                graph[u][v].get('voltage', 'low')
-            )
+            to_terminal = (graph.nodes[u].get('type') == 'terminal' or
+                           graph.nodes[v].get('type') == 'terminal')
+            graph[u][v]['weight'] = self.calc_edge_weight(length, to_terminal=to_terminal)
 
     def _all_edges_valid(self, graph, node_idx: int) -> bool:
         """Check whether all edges incident to a node meet length constraints.

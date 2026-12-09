@@ -932,7 +932,8 @@ export default function MiniGridToolPage() {
 
             // Simplified — we can now read the type directly from the full nodes!
             const isPoleToPole =
-              edgeData.start.type === 'pole' && edgeData.end.type === 'pole';
+              edgeData.start.type !== 'terminal' &&
+              edgeData.end.type !== 'terminal';
 
             const voltageLimits =
               lengthConstraintsRef.current[isHighVoltage ? 'high' : 'low'];
@@ -2743,6 +2744,12 @@ export default function MiniGridToolPage() {
       });
 
       shouldAutoFit.current = true;
+
+      requestAnimationFrame(() =>
+        document
+          .getElementById('cost-summary')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      );
     } catch (err: unknown) {
       setSolverElapsedSeconds((performance.now() - solverTimerStart) / 1000);
       const message =
