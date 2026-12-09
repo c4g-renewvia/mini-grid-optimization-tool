@@ -35,9 +35,10 @@ export function maxLengthFor(
   b: NodeType,
   limits: LengthConstraintsBase
 ) {
-  return a === 'pole' && b === 'pole'
-    ? limits.poleToPoleMaxLength
-    : limits.poleToTerminalMaxLength;
+  // The backend treats the source like a pole: only terminal edges use the terminal limit.
+  return a === 'terminal' || b === 'terminal'
+    ? limits.poleToTerminalMaxLength
+    : limits.poleToPoleMaxLength;
 }
 
 export function createPoleFactory(nodes: MiniGridNode[]) {

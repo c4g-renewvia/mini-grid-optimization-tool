@@ -140,6 +140,42 @@ export default function MapSearchBar({
     };
   }, [map, placeholder, labelId]);
 
+  const handleSearchButtonClick = async () => {
+    const query = autocompleteRef.current?.value?.trim();
+    if (!map || !query) {
+      setError('Type a location or address to search for first.');
+      return;
+    }
+
+    try {
+      const { Place } = await google.maps.importLibrary('places');
+      const { places } = await Place.searchByText({
+        textQuery: query,
+        fields: ['location', 'displayName'],
+        maxResultCount: 1,
+        locationBias: map.getBounds() ?? undefined,
+      });
+      const place = places[0];
+      if (!place?.location) {
+        setError(`No results found for "${query}".`);
+        return;
+      }
+
+      const lat = place.location.lat();
+      const lng = place.location.lng();
+      setError(null);
+      map.panTo({ lat, lng });
+      if ((map.getZoom() ?? 0) < 16) {
+        map.setZoom(17);
+      }
+      onPlaceSelectedRef.current(lat, lng, place.displayName || query);
+      if (autocompleteRef.current) autocompleteRef.current.value = '';
+    } catch (searchError) {
+      console.error('Text search failed:', searchError);
+      setError('Could not search for that location. Please try again.');
+    }
+  };
+
   const handleManualCoordinatesSubmit = (
     event: React.FormEvent<HTMLFormElement>
   ) => {
@@ -185,9 +221,17 @@ export default function MapSearchBar({
       </span>
 
       <div ref={containerRef} className='relative' />
+      <button
+        type='button'
+        onClick={() => void handleSearchButtonClick()}
+        disabled={!isReady}
+        className='mt-2 w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50'
+      >
+        Add Marker from Search
+      </button>
 
       <form onSubmit={handleManualCoordinatesSubmit} className='mt-3'>
-        <div>
+        <div className='flex gap-2'>
           <input
             type='text'
             required
@@ -195,8 +239,14 @@ export default function MapSearchBar({
             placeholder='Or enter coordinates, e.g. 33.7773, -84.3963'
             value={manualCoordinates}
             onChange={(event) => setManualCoordinates(event.target.value)}
-            className='w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-white'
+            className='min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-white'
           />
+          <button
+            type='submit'
+            className='rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-emerald-700'
+          >
+            Add
+          </button>
         </div>
       </form>
 
@@ -213,9 +263,10 @@ export default function MapSearchBar({
             ? 'Loading location search...'
             : 'Waiting for the map to load...'}
         </p>
-      ) : (
+      ) : null}
+      {isReady && !error && (
         <p className='mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400'>
-          Press Enter to add a marker
+          Click a button or press Enter to add a marker
         </p>
       )}
     </div>

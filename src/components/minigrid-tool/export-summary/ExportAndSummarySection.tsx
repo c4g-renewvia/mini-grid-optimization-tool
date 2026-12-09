@@ -60,7 +60,7 @@ export default function ExportAndSummarySection({
   networkCheck,
 }: ExportAndSummarySectionProps) {
   return (
-    <section>
+    <section id='cost-summary' className='scroll-mt-4'>
       <SectionHeader
         step={4}
         title='Cost Summary'

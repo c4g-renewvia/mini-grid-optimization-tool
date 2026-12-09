@@ -526,7 +526,7 @@ def test_local_optimization_kml_decreases_total_cost(
         costs=default_costs,
         lengthConstraints=default_length_constraints,
         usePoles=True,
-        debug=0,
+        debug=2,
     )
 
     plot = Mock(wraps=LocalOptimization._plot_current_graph)

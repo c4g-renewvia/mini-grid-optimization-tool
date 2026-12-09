@@ -118,37 +118,6 @@ export default function CostParameters({
           onCommit={onLowVoltagePoleToTerminalChange}
           className={input}
         />
-
-        <div className='col-span-3 mt-2 flex items-center gap-2 text-sm font-semibold text-zinc-400'>
-          High voltage
-          <span className='rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium dark:bg-zinc-800'>
-            not in use
-          </span>
-        </div>
-        <span className={label}>Pole → Pole</span>
-        {none}
-        <NumberField
-          min={1}
-          value={highVoltagePoleToPoleLengthConstraint}
-          onCommit={onHighVoltagePoleToPoleChange}
-          disabled
-          className={input}
-        />
-        <span className={label}>Pole → Terminal</span>
-        <NumberField
-          min={0}
-          value={highVoltagePoleToTerminalMinLength}
-          onCommit={onHighVoltagePoleToTerminalMinimumChange}
-          disabled
-          className={input}
-        />
-        <NumberField
-          min={1}
-          value={highVoltagePoleToTerminalMaxLength}
-          onCommit={onHighVoltagePoleToTerminalChange}
-          disabled
-          className={input}
-        />
       </div>
     </div>
   );

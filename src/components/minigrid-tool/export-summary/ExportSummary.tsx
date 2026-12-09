@@ -156,17 +156,6 @@ export default function ExportSummary({
       cost: lowMeters * lowVoltageCost,
       solverCost: snapshot ? snapshot.lowMeters * snapshot.lowUnit : null,
     },
-    {
-      label: 'HV wire',
-      qty: `${formatMeters(highMeters)} m`,
-      unit: highVoltageCost,
-      unitSuffix: '/m',
-      barColor: 'bg-violet-500',
-      disabled: true,
-      onChange: onHighVoltageCostChange,
-      cost: highMeters * highVoltageCost,
-      solverCost: snapshot ? snapshot.highMeters * snapshot.highUnit : null,
-    },
   ];
 
   const solverTerminals =
@@ -196,12 +185,6 @@ export default function ExportSummary({
       fmt: (v) => `${formatMeters(v)} m`,
     },
     {
-      label: 'HV wire',
-      base: snapshot?.highMeters ?? null,
-      live: highMeters,
-      fmt: (v) => `${formatMeters(v)} m`,
-    },
-    {
       label: 'Total length',
       base: solverMeters,
       live: totalLiveMeters,
@@ -224,12 +207,6 @@ export default function ExportSummary({
       label: 'LV wire cost',
       base: components[1].solverCost,
       live: components[1].cost,
-      fmt: usd,
-    },
-    {
-      label: 'HV wire cost',
-      base: components[2].solverCost,
-      live: components[2].cost,
       fmt: usd,
     },
     {
