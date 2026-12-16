@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { EditProfileDialog } from '@/components/layout/edit-profile-dialog';
 import { GoogleMapsApiKeyDialog } from '@/components/layout/google-maps-api-key-dialog';
 import { NotificationSettings } from '@/components/layout/notification-settings';
-import { ThemeSwitcher } from '@/components/layout/theme-switcher';
+import { ThemeSwitcher, ThemeToggleButton } from '@/components/layout/theme-switcher';
 
 export function SidebarUserMenu() {
   const { data: session } = useSession();
@@ -27,17 +27,20 @@ export function SidebarUserMenu() {
   const [isMapsApiKeyOpen, setIsMapsApiKeyOpen] = useState(false);
 
   if (session?.user?.id === 'anonymous-user') {
-    return <ThemeSwitcher />;
+    return <ThemeToggleButton />;
   }
 
   if (!session) {
     return (
-      <Button
-        onClick={() => signIn()}
-        className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-all active:scale-[0.8]"
-      >
-        Sign In
-      </Button>
+      <div className="flex items-center gap-2">
+        <ThemeToggleButton />
+        <Button
+          onClick={() => signIn()}
+          className="w-full rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-all active:scale-[0.8]"
+        >
+          Sign In
+        </Button>
+      </div>
     );
   }
 

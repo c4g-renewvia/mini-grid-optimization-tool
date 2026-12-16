@@ -3,7 +3,7 @@ from typing import List, Union
 import networkx as nx
 
 from .base_mini_grid_solver import BaseMiniGridSolver
-from ..utils.models import (Node, SolverInputParams, )
+from ..utils.models import (Node, SolverInfo, SolverInputParams, )
 from ..utils.registry import register_solver
 
 
@@ -23,6 +23,15 @@ class SimpleMSTSolver(BaseMiniGridSolver):
     Args:
         steinerize
     """
+
+    solver_info = SolverInfo(
+        label='Quick Baseline (MST)',
+        summary='Baseline: the shortest total wire connecting every point.',
+        how_it_works='Connects all terminals and the source with the minimum spanning tree, using only the points you provided. No extra poles are added, unless "steinerize" is on, which splits edges that are too long.',
+        best_for='A quick first look, or a baseline to compare the other solvers against.',
+        speed='Fastest',
+        note='This solver does not follow the rule that terminals are sink nodes (end points), so wires may pass through a terminal to reach another one.',
+    )
 
     def __init__(self, request):
         """Initialize the solver and load its Steinerization option.

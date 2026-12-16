@@ -41,11 +41,23 @@ class SolverInputParams(BaseModel):
     options: Optional[List[Any]] = None
 
 
+class SolverInfo(BaseModel):
+    """Plain-language description of a solver, shown to end users."""
+
+    label: str
+    summary: str
+    how_it_works: str
+    best_for: str
+    speed: Literal["Fastest", "Moderate", "Slower"]
+    note: Optional[str] = None
+
+
 class Solver(BaseModel):
     """Expose a registered solver and the parameters it accepts."""
 
     name: str
     params: List[SolverInputParams]
+    info: Optional[SolverInfo] = None
 
 
 class Node(BaseModel):

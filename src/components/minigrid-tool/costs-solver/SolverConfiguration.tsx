@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { MiniGridNode } from '@/types/minigrid';
+import React, { useState } from 'react';
+import { MiniGridNode, SolverInfo } from '@/types/minigrid';
+import SolverGuideDialog from './SolverGuideDialog';
 
 interface SolverParam {
   name: string;
@@ -16,6 +17,7 @@ interface SolverParam {
 interface Solvers {
   name: string;
   params: SolverParam[];
+  info?: SolverInfo | null;
 }
 
 interface SolverConfigurationProps {
@@ -56,7 +58,9 @@ export default function SolverConfiguration({
     return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
   };
 
+  const [guideOpen, setGuideOpen] = useState(false);
   const selectedSolver = solvers.find((s) => s.name === selectedSolverName);
+  const selectedInfo = selectedSolver?.info;
 
   const field =
     'w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
@@ -80,7 +84,7 @@ export default function SolverConfiguration({
           </option>
           {solvers.map((solver) => (
             <option key={solver.name} value={solver.name}>
-              {solver.name}
+              {solver.info?.label ?? solver.name}
             </option>
           ))}
         </select>
@@ -102,6 +106,41 @@ export default function SolverConfiguration({
           )}
         </button>
       </div>
+
+      {/* Plain-language explanation of the selected solver */}
+      <div className='mt-2 rounded-lg bg-zinc-50 p-2.5 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-300'>
+        {selectedInfo ? (
+          <>
+            <p>
+              <strong>{selectedInfo.label}:</strong> {selectedInfo.summary}
+            </p>
+            <p className='mt-0.5 text-zinc-500 dark:text-zinc-400'>
+              Best for: {selectedInfo.best_for}
+            </p>
+            {selectedInfo.note && (
+              <p className='mt-1 rounded-md bg-amber-50 px-2 py-1 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
+                <strong>Note:</strong> {selectedInfo.note}
+              </p>
+            )}
+          </>
+        ) : (
+          <p>Choose a solver to see how it works.</p>
+        )}
+        <button
+          type='button'
+          onClick={() => setGuideOpen(true)}
+          className='mt-1 font-semibold text-purple-600 hover:underline dark:text-purple-400'
+        >
+          Compare solvers
+        </button>
+      </div>
+      <SolverGuideDialog
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        solvers={solvers}
+        selectedSolverName={selectedSolverName}
+        onSelect={onSolverChange}
+      />
 
       {/* Status */}
       <p className='mt-2 text-xs text-zinc-500 dark:text-zinc-400'>

@@ -561,7 +561,10 @@ export default function ExportSummary({
       {networkCheck}
 
       {/* Export Options */}
-      <div className='overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900/50'>
+      <div
+        data-tour='export-options'
+        className='overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900/50'
+      >
         <div className='border-b border-zinc-200 px-5 py-3 dark:border-zinc-700'>
           <h3 className='text-sm font-bold tracking-wide text-zinc-800 uppercase dark:text-zinc-100'>
             Export
@@ -592,7 +595,7 @@ export default function ExportSummary({
                 KML file
               </span>
               <span className='text-[11px] text-zinc-500 dark:text-zinc-400'>
-                Open the layout in Google Earth
+                Open the layout in Google Earth or other GIS programs
               </span>
             </button>
           </div>

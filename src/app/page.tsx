@@ -21,6 +21,7 @@ import { useBaselineLayout } from '@/hooks/useBaselineLayout';
 import { useLatestRef } from '@/hooks/useLatestRef';
 import { computeCostBreakdown } from '@/lib/minigrid/costBreakdown';
 import { haversineDistance } from '@/lib/minigrid/geo';
+import { EXAMPLE_CSV, EXAMPLE_FILE_NAME } from '@/lib/minigrid/exampleData';
 import { adjustPolesAfterMove } from '@/lib/minigrid/poleAdjustment';
 import {
   useMiniGridWorkspacePersistence,
@@ -41,6 +42,10 @@ import NetworkValidationSection from '@/components/minigrid-tool/network-validat
 import SavedGridsSection from '@/components/minigrid-tool/SavedGridsSection';
 
 import MapControls from '@/components/minigrid-tool/MapControls';
+import HelpDialog, {
+  HelpButton,
+} from '@/components/minigrid-tool/onboarding/HelpDialog';
+import { useOnboardingTour } from '@/components/minigrid-tool/onboarding/useOnboardingTour';
 
 import type {
   CostBreakdown,
@@ -224,6 +229,8 @@ export default function MiniGridToolPage() {
   const [savedRuns, setSavedRuns] = useState<MiniGridRun[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const { startTour } = useOnboardingTour(() => setSidebarOpen(true));
 
   const restoreWorkspace = useCallback(
     (workspace: PersistedMiniGridWorkspace) => {
@@ -1482,6 +1489,7 @@ export default function MiniGridToolPage() {
         const cleanedSolvers = solversList.map((s: any) => ({
           name: s.name || String(s),
           params: Array.isArray(s.params) ? s.params : [],
+          info: s.info ?? null,
         }));
 
         setSolvers(cleanedSolvers);
@@ -2598,7 +2606,9 @@ export default function MiniGridToolPage() {
     const payload: SolverRequest = {
       solver: selectedSolverName,
       params: paramValues,
-      nodes: miniGridNodes,
+      nodes: useExistingPoles
+        ? miniGridNodes
+        : miniGridNodes.filter((n) => n.type !== 'pole'),
       edges: [], // or miniGridEdges if you want to send them
       voltageLevel: 'low',
       lengthConstraints: {
@@ -3217,6 +3227,18 @@ export default function MiniGridToolPage() {
         )}
       </button>
 
+      <HelpDialog
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        onStartTour={startTour}
+        onLoadExample={() => {
+          setSidebarOpen(true);
+          processFile(
+            new File([EXAMPLE_CSV], EXAMPLE_FILE_NAME, { type: 'text/csv' })
+          );
+        }}
+      />
+
       {/* MAIN CONTAINER - Full Screen Map */}
       <div className='relative h-full overflow-hidden pt-16'>
         {/* FULL-BLEED MAP - Now fills the entire screen */}
@@ -3284,7 +3306,11 @@ export default function MiniGridToolPage() {
             </div>
 
             {/* User Menu */}
-            <div className='flex-shrink-0'>
+            <div
+              data-tour='account'
+              className='flex flex-shrink-0 items-center gap-2'
+            >
+              <HelpButton onClick={() => setHelpOpen(true)} />
               <SidebarUserMenu />
             </div>
           </div>
@@ -3295,7 +3321,9 @@ export default function MiniGridToolPage() {
               {shouldShowMapsKeyLoginPrompt && (
                 <div className='rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm dark:border-emerald-900/70 dark:bg-emerald-950/40'>
                   <p className='text-zinc-800 dark:text-zinc-100'>
-                    Sign in to set your Google Maps API key.
+                    Sign in to set your own Google Maps API key. The map still
+                    works without one, but it will show a &ldquo;For development
+                    purposes only&rdquo; watermark.
                   </p>
                   <button
                     type='button'
@@ -3308,168 +3336,182 @@ export default function MiniGridToolPage() {
               )}
               <div className='space-y-6'>
                 {/* 1. Define Marker Section */}
-                <DefineMarkersSection
-                  map={map}
-                  // TestDataGenerator
-                  selectedCount={selectedCount}
-                  onCountChange={setSelectedCount}
-                  onGenerate={handleGenerateTestData}
-                  loading={loading}
-                  error={error}
-                  // FileUploadArea
-                  isDragOver={isDragOver}
-                  fileName={fileName}
-                  dataPointsLength={miniGridNodes.length}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDragOver(true);
-                  }}
-                  onDragLeave={(e) => {
-                    e.preventDefault();
-                    setIsDragOver(false);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setIsDragOver(false);
-                    const files = e.dataTransfer.files;
-                    if (files.length === 0) return;
-                    const file = files[0];
-                    const name = file.name.toLowerCase();
-                    if (
-                      file.type === 'text/csv' ||
-                      name.endsWith('.csv') ||
-                      name.endsWith('.kml') ||
-                      file.type === 'application/vnd.google-earth.kml+xml'
-                    ) {
-                      processFile(file);
-                    } else {
-                      setError('Please drop a CSV or KML file.');
-                    }
-                  }}
-                  onFileSelect={handleFileUpload}
-                  // MapSearchBar
-                  onPlaceSelected={(lat, lng, name) => {
-                    setPendingPoint({ lat, lng });
-                    setNewPointDetails({
-                      name: name,
-                      type: 'terminal' as const,
-                    });
-                    setIsAddPointDialogOpen(true);
-                  }}
-                />
+                <div data-tour='define-markers'>
+                  <DefineMarkersSection
+                    map={map}
+                    // TestDataGenerator
+                    selectedCount={selectedCount}
+                    onCountChange={setSelectedCount}
+                    onGenerate={handleGenerateTestData}
+                    loading={loading}
+                    error={error}
+                    // FileUploadArea
+                    isDragOver={isDragOver}
+                    fileName={fileName}
+                    dataPointsLength={miniGridNodes.length}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragOver(true);
+                    }}
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      setIsDragOver(false);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragOver(false);
+                      const files = e.dataTransfer.files;
+                      if (files.length === 0) return;
+                      const file = files[0];
+                      const name = file.name.toLowerCase();
+                      if (
+                        file.type === 'text/csv' ||
+                        name.endsWith('.csv') ||
+                        name.endsWith('.kml') ||
+                        file.type === 'application/vnd.google-earth.kml+xml'
+                      ) {
+                        processFile(file);
+                      } else {
+                        setError('Please drop a CSV or KML file.');
+                      }
+                    }}
+                    onFileSelect={handleFileUpload}
+                    // MapSearchBar
+                    onPlaceSelected={(lat, lng, name) => {
+                      setPendingPoint({ lat, lng });
+                      setNewPointDetails({
+                        name: name,
+                        type: 'terminal' as const,
+                      });
+                      setIsAddPointDialogOpen(true);
+                    }}
+                  />
+                </div>
 
                 <hr className='border-zinc-200 dark:border-zinc-700' />
-                {/* 2. Costs & Solver Section - (your existing code) */}
-                {/* ==================== COSTS & SOLVER SECTION ==================== */}
                 {/* 2. Costs Section */}
-                <CostsSection
-                  lowVoltagePoleToPoleMaxLength={lowVoltagePoleToPoleMaxLength}
-                  lowVoltagePoleToTerminalMaxLength={
-                    lowVoltagePoleToTerminalMaxLength
-                  }
-                  lowVoltagePoleToTerminalMinLength={
-                    lowVoltagePoleToTerminalMinLength
-                  }
-                  highVoltagePoleToPoleLengthConstraint={
-                    highVoltagePoleToPoleLengthConstraint
-                  }
-                  highVoltagePoleToTerminalMaxLength={
-                    highVoltagePoleToTerminalMaxLength
-                  }
-                  highVoltagePoleToTerminalMinLength={
-                    highVoltagePoleToTerminalMinLength
-                  }
-                  onLowVoltagePoleToPoleChange={
-                    setLowVoltagePoleToPoleLengthConstraint
-                  }
-                  onLowVoltagePoleToTerminalChange={
-                    setLowVoltagePoleToTerminalLengthConstraint
-                  }
-                  onLowVoltagePoleToTerminalMinimumChange={
-                    setLowVoltagePoleToTerminalMinimumLength
-                  }
-                  onHighVoltagePoleToPoleChange={
-                    setHighVoltagePoleToPoleLengthConstraint
-                  }
-                  onHighVoltagePoleToTerminalChange={
-                    setHighVoltagePoleToTerminalLengthConstraint
-                  }
-                  onHighVoltagePoleToTerminalMinimumChange={
-                    setHighVoltagePoleToTerminalMinimumLength
-                  }
-                />
+                <div data-tour='costs'>
+                  <CostsSection
+                    lowVoltagePoleToPoleMaxLength={
+                      lowVoltagePoleToPoleMaxLength
+                    }
+                    lowVoltagePoleToTerminalMaxLength={
+                      lowVoltagePoleToTerminalMaxLength
+                    }
+                    lowVoltagePoleToTerminalMinLength={
+                      lowVoltagePoleToTerminalMinLength
+                    }
+                    highVoltagePoleToPoleLengthConstraint={
+                      highVoltagePoleToPoleLengthConstraint
+                    }
+                    highVoltagePoleToTerminalMaxLength={
+                      highVoltagePoleToTerminalMaxLength
+                    }
+                    highVoltagePoleToTerminalMinLength={
+                      highVoltagePoleToTerminalMinLength
+                    }
+                    onLowVoltagePoleToPoleChange={
+                      setLowVoltagePoleToPoleLengthConstraint
+                    }
+                    onLowVoltagePoleToTerminalChange={
+                      setLowVoltagePoleToTerminalLengthConstraint
+                    }
+                    onLowVoltagePoleToTerminalMinimumChange={
+                      setLowVoltagePoleToTerminalMinimumLength
+                    }
+                    onHighVoltagePoleToPoleChange={
+                      setHighVoltagePoleToPoleLengthConstraint
+                    }
+                    onHighVoltagePoleToTerminalChange={
+                      setHighVoltagePoleToTerminalLengthConstraint
+                    }
+                    onHighVoltagePoleToTerminalMinimumChange={
+                      setHighVoltagePoleToTerminalMinimumLength
+                    }
+                  />
+                </div>
 
                 <hr className='border-zinc-200 dark:border-zinc-700' />
                 {/* 3. Solver Section */}
-                <SolverSection
-                  solvers={solvers}
-                  selectedSolverName={selectedSolverName}
-                  onSolverChange={setSelectedSolverName}
-                  paramValues={paramValues}
-                  onParamChange={updateParam}
-                  useExistingPoles={useExistingPoles}
-                  onUseExistingPolesChange={setUseExistingPoles}
-                  poleCount={
-                    miniGridNodes.filter((n) => n.type === 'pole').length
-                  }
-                  onRunSolver={handleRunSolver}
-                  computing={computingMiniGrid}
-                  calcError={calcError}
-                  miniGridNodes={miniGridNodes}
-                  solverElapsedSeconds={
-                    computingMiniGrid
-                      ? solverElapsedDisplaySeconds
-                      : solverElapsedSeconds
-                  }
-                />
+                <div data-tour='solver'>
+                  <SolverSection
+                    solvers={solvers}
+                    selectedSolverName={selectedSolverName}
+                    onSolverChange={setSelectedSolverName}
+                    paramValues={paramValues}
+                    onParamChange={updateParam}
+                    useExistingPoles={useExistingPoles}
+                    onUseExistingPolesChange={setUseExistingPoles}
+                    poleCount={
+                      miniGridNodes.filter((n) => n.type === 'pole').length
+                    }
+                    onRunSolver={handleRunSolver}
+                    computing={computingMiniGrid}
+                    calcError={calcError}
+                    miniGridNodes={miniGridNodes}
+                    solverElapsedSeconds={
+                      computingMiniGrid
+                        ? solverElapsedDisplaySeconds
+                        : solverElapsedSeconds
+                    }
+                  />
+                </div>
                 <hr className='border-zinc-200 dark:border-zinc-700' />
                 {/* 3. Export & Summary Section */}
-                <ExportAndSummarySection
-                  solverSnapshot={solverSnapshot}
-                  // ExportSummary props
-                  costBreakdown={costBreakdown}
-                  solverElapsedSeconds={solverElapsedSeconds}
-                  solverOriginalCost={solverOriginalCost}
-                  poleCost={poleCost}
-                  lowVoltageCost={lowVoltageCost}
-                  highVoltageCost={highVoltageCost}
-                  onPoleCostChange={setPoleCost}
-                  onLowVoltageCostChange={setLowVoltageCost}
-                  onHighVoltageCostChange={setHighVoltageCost}
-                  onRandomCosts={generateRandomCosts}
-                  miniGridNodes={miniGridNodes}
-                  allowDragTerminals={allowDragTerminals}
-                  insertPolesOnDrag={insertPolesOnDrag}
-                  onInsertPolesOnDragChange={setInsertPolesOnDrag}
-                  onAllowDragTerminalsChange={setAllowDragTerminals}
-                  showEdgeLengths={showEdgeLengths}
-                  onShowEdgeLengthsChange={setShowEdgeLengths}
-                  showMarkerLabels={showMarkerLabels}
-                  onShowMarkerLabelsChange={setShowMarkerLabels}
-                  onDownloadKml={downloadKml}
-                  onDownloadExcel={downloadExcel}
-                  computingMiniGrid={computingMiniGrid}
-                  networkCheck={
-                    <NetworkValidationSection
-                      nodes={miniGridNodes}
-                      edges={miniGridEdges}
-                      limits={validationLimits}
-                      onFocusNodes={focusNodes}
+                <div className='space-y-6'>
+                  <div data-tour='export'>
+                    <ExportAndSummarySection
+                      solverSnapshot={solverSnapshot}
+                      // ExportSummary props
+                      costBreakdown={costBreakdown}
+                      solverElapsedSeconds={solverElapsedSeconds}
+                      solverOriginalCost={solverOriginalCost}
+                      poleCost={poleCost}
+                      lowVoltageCost={lowVoltageCost}
+                      highVoltageCost={highVoltageCost}
+                      onPoleCostChange={setPoleCost}
+                      onLowVoltageCostChange={setLowVoltageCost}
+                      onHighVoltageCostChange={setHighVoltageCost}
+                      onRandomCosts={generateRandomCosts}
+                      miniGridNodes={miniGridNodes}
+                      allowDragTerminals={allowDragTerminals}
+                      insertPolesOnDrag={insertPolesOnDrag}
+                      onInsertPolesOnDragChange={setInsertPolesOnDrag}
+                      onAllowDragTerminalsChange={setAllowDragTerminals}
+                      showEdgeLengths={showEdgeLengths}
+                      onShowEdgeLengthsChange={setShowEdgeLengths}
+                      showMarkerLabels={showMarkerLabels}
+                      onShowMarkerLabelsChange={setShowMarkerLabels}
+                      onDownloadKml={downloadKml}
+                      onDownloadExcel={downloadExcel}
+                      computingMiniGrid={computingMiniGrid}
+                      networkCheck={
+                        <div data-tour='network-check'>
+                          <NetworkValidationSection
+                            nodes={miniGridNodes}
+                            edges={miniGridEdges}
+                            limits={validationLimits}
+                            onFocusNodes={focusNodes}
+                          />
+                        </div>
+                      }
                     />
-                  }
-                />
+                  </div>
 
-                <hr className='border-zinc-200 dark:border-zinc-700' />
-                {/* 4. Saved Mini-grids Section */}
-                <SavedGridsSection
-                  savedRuns={savedRuns}
-                  loadingSaved={loadingSaved}
-                  onLoadRun={loadSavedRun}
-                  onDeleteRun={handleDeleteRun}
-                  onSave={handleSaveToDatabase}
-                  isAuthenticated={!!session?.user}
-                  saving={computingMiniGrid}
-                />
+                  <hr className='border-zinc-200 dark:border-zinc-700' />
+                  {/* 4. Saved Mini-grids Section */}
+                  <div data-tour='saved'>
+                    <SavedGridsSection
+                      savedRuns={savedRuns}
+                      loadingSaved={loadingSaved}
+                      onLoadRun={loadSavedRun}
+                      onDeleteRun={handleDeleteRun}
+                      onSave={handleSaveToDatabase}
+                      isAuthenticated={!!session?.user}
+                      saving={computingMiniGrid}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
             <br />

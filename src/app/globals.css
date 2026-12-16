@@ -96,6 +96,12 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 222.2 84% 4.9%;
 
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+
     --radius: 0.5rem;
 
     --link: 215 100% 50%;
@@ -131,6 +137,12 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 212.7 26.8% 83.9%;
 
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+
     --link: 215 100% 70%;
     --link-hover: 215 100% 80%;
   }
@@ -143,4 +155,84 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Onboarding tour (driver.js) */
+.driver-popover.minigrid-tour {
+  max-width: 340px;
+  padding: 20px 20px 16px;
+  border-radius: 16px;
+  border-top: 4px solid #059669;
+  background: #fff;
+  color: #18181b;
+  box-shadow: 0 20px 45px -10px rgb(0 0 0 / 0.35);
+}
+.dark .driver-popover.minigrid-tour {
+  background: #18181b;
+  color: #fafafa;
+}
+.minigrid-tour .driver-popover-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.minigrid-tour .driver-popover-description {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #52525b;
+}
+.dark .minigrid-tour .driver-popover-description {
+  color: #d4d4d8;
+}
+.minigrid-tour .driver-popover-footer {
+  margin-top: 16px;
+  gap: 8px;
+}
+.minigrid-tour .driver-popover-progress-text {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #059669;
+}
+.minigrid-tour .driver-popover-footer button {
+  padding: 6px 14px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-shadow: none;
+  transition: background-color 0.15s;
+}
+.minigrid-tour .driver-popover-footer button:hover {
+  background: #f4f4f5;
+}
+.dark .minigrid-tour .driver-popover-footer button {
+  border-color: #3f3f46;
+}
+.dark .minigrid-tour .driver-popover-footer button:hover {
+  background: #27272a;
+}
+.minigrid-tour .driver-popover-next-btn {
+  border-color: #059669 !important;
+  background: #059669 !important;
+  color: #fff !important;
+}
+.minigrid-tour .driver-popover-next-btn:hover {
+  background: #047857 !important;
+}
+.minigrid-tour .driver-popover-close-btn {
+  top: 10px;
+  right: 10px;
+  color: #71717a;
+}
+.minigrid-tour .driver-popover-close-btn:hover {
+  color: #18181b;
+}
+.dark .minigrid-tour .driver-popover-close-btn:hover {
+  color: #fff;
+}
+.driver-popover.minigrid-tour .driver-popover-arrow {
+  border-width: 8px;
 }

@@ -37,6 +37,7 @@ export default function MapControls({
                                     }: MapControlsProps) {
   return (
     <div
+      data-tour='map-controls'
       className={`fixed bottom-4 left-4 z-50 grid w-[calc(100vw-2rem)] grid-cols-2 gap-2 transition-all duration-300 md:right-40 md:bottom-5 md:left-auto md:w-auto md:grid-cols-none md:flex md:flex-row md:items-center ${
         sidebarOpen ? 'hidden md:flex' : 'grid md:flex'
       }`}

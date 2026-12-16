@@ -6,14 +6,14 @@ import numpy as np
 from matplotlib.patches import Ellipse
 
 from .candidate_generation import CandidateGeneration
-from ..utils.models import Node, SolverRequest
+from ..utils.models import Node, SolverInfo, SolverRequest
 from ..utils.registry import register_solver
 
 METERS_PER_DEG_LAT = 111111.0
 
 
 @register_solver
-class BaseAlgSteinerSolver(CandidateGeneration):
+class SimpleAlgSteinerSolver(CandidateGeneration):
     """
     Construct a bounded-approximation network using terminal clusters and a backbone.
 
@@ -23,6 +23,14 @@ class BaseAlgSteinerSolver(CandidateGeneration):
     source with a minimum spanning tree, then splits overlong edges to satisfy
     the solver's length constraints.
     """
+
+    solver_info = SolverInfo(
+        label='Simple Alg Solver',
+        summary='One pole per cluster, joined to the source by a backbone.',
+        how_it_works='Greedily groups terminals around anchor terminals, puts one pole in each cluster, links those poles to the source with a spanning tree, then splits any wire longer than the limit.',
+        best_for='Predictable results with a guaranteed worst case: the cost is proven to be within 15x of the optimal cost.',
+        speed='Moderate',
+    )
 
     def __init__(self, request: SolverRequest):
         """Initialize the base algorithm solver and its pole-cost bound.
@@ -343,7 +351,7 @@ class BaseAlgSteinerSolver(CandidateGeneration):
 
         if self.request.debug >= 1:
             n_poles = sum(1 for _, d in final_graph.nodes(data=True) if d.get('type') == 'pole')
-            print(f"BaseAlgSteinerSolver completed. Final pole count: {n_poles}")
+            print(f"SimpleAlgSteinerSolver completed. Final pole count: {n_poles}")
             self._plot_current_graph(final_graph, title="Base Alg solver - final graph")
 
         return final_graph

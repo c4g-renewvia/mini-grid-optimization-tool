@@ -50,6 +50,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^17.2.3",
+    "driver.js": "^1.14.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.464.0",
     "next": "16.1.6",

@@ -130,9 +130,19 @@ export interface SolverParam {
   description?: string;
 }
 
+export interface SolverInfo {
+  label: string;
+  summary: string;
+  how_it_works: string;
+  best_for: string;
+  speed: 'Fastest' | 'Moderate' | 'Slower';
+  note?: string | null;
+}
+
 export interface Solvers {
   name: string;
   params: SolverParam[];
+  info?: SolverInfo | null;
 }
 
 // ====================== HELPER TYPES ======================
