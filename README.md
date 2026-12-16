@@ -266,6 +266,10 @@ Download the `.dmg` (macOS), `.exe` (Windows), or `.AppImage` (Linux) from GitHu
 
 # Team Members - Georgia Tech C4G
 
+## Fall 2026
+
+- Cody Kesler
+
 ## Spring 2026
 
 - Cody Kesler
@@ -273,6 +277,7 @@ Download the `.dmg` (macOS), `.exe` (Windows), or `.AppImage` (Linux) from GitHu
 - Haden Sangree
 - Emily Thomas
 - Mlen-Too Wesley
+
 
 ## License
 
