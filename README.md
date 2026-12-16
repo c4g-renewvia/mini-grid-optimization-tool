@@ -234,7 +234,7 @@ Download the `.dmg` (macOS), `.exe` (Windows), or `.AppImage` (Linux) from GitHu
 ## Technologies Used
 
 - **Frameworks**: [Next.js](https://nextjs.org/), [FastAPI](https://fastapi.tiangolo.com/)
-- **UI/UX**: [Tailwind CSS](https://tailwindcss.com/), [Shadcn UI](https://ui.shadcn.com/), [Lucide Icons](https://lucide.dev/), [AG-Grid](https://www.ag-grid.com/)
+- **UI/UX**: [Tailwind CSS](https://tailwindcss.com/), [Shadcn UI](https://ui.shadcn.com/), [Lucide Icons](https://lucide.dev/)
 - **Database**: [PostgreSQL](https://www.postgresql.org/), [Prisma](https://www.prisma.io/)
 - **State & Auth**: [NextAuth.js](https://authjs.dev/), [React Context](https://react.dev/learn/passing-data-deeply-with-context)
 - **DevOps**: [Docker](https://www.docker.com/), [GitHub Actions](https://github.com/features/actions), [Nginx](https://nginx.org/)

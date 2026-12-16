@@ -1,9 +1,9 @@
 import webpush from 'web-push';
 
-// Get public VAPID key (optional at build time, validated at request time)
-const publicKeyEnv = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+import { env } from '@/lib/env';
 
-const publicKey: string | undefined = publicKeyEnv;
+// Get public VAPID key (optional at build time, validated at request time)
+const publicKey: string | undefined = env.vapidPublicKey;
 
 // Initialize web-push configuration with private key at request time
 let webpushConfigured = false;
@@ -17,7 +17,7 @@ const ensureWebPushConfigured = () => {
     );
   }
 
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const privateKey = env.vapidPrivateKey;
   if (!privateKey) {
     throw new Error(
       'VAPID_PRIVATE_KEY is not configured. Please check your environment variables.'

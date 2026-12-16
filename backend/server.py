@@ -97,6 +97,12 @@ async def get_solvers() -> List[Solver]:
     solvers: List[Solver] = []
     for solver_name, solver_class in SOLVER_REGISTRY.items():
         params = solver_class.get_input_params()
-        solvers.append(Solver(name=str(solver_name), params=params))
+        solvers.append(
+            Solver(
+                name=str(solver_name),
+                params=params,
+                info=solver_class.solver_info,
+            )
+        )
 
     return solvers

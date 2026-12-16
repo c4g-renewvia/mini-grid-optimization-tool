@@ -27,6 +27,14 @@ class GreedyIterSteinerSolver(CandidateGeneration):
          None
     """
 
+    solver_info = SolverInfo(
+        label='Greedy Pole Placement',
+        summary='Starts from the simple tree, then adds poles where they save cost.',
+        how_it_works='Begins with the minimum spanning tree and repeatedly tries new pole locations (along edges, at cluster centers and at geometric optimum points). It keeps each pole that lowers the total cost.',
+        best_for='Lower-cost layouts when you can wait longer for the result.',
+        speed='Slower',
+    )
+
     def __init__(self, request: SolverRequest):
         """Initialize the solver and its reusable geometry caches.
 

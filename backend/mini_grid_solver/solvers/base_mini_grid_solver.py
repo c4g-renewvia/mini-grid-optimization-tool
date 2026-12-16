@@ -1,6 +1,6 @@
 # optimizers/base.py
 from abc import ABC, abstractmethod
-from typing import Union
+from typing import ClassVar, Union
 
 import networkx as nx
 import numpy as np
@@ -56,6 +56,9 @@ class BaseMiniGridSolver(
 
         self._dist_matrix = None  # Will store the current (n x n) distance matrix
         self._cached_coords_hash = None  # Simple way to detect when points changed
+
+    # Plain-language description exposed to the frontend via GET /solvers.
+    solver_info: ClassVar[Optional[SolverInfo]] = None
 
     # ─── Static Helper methods ───────────────────────────────────────────────
     @staticmethod

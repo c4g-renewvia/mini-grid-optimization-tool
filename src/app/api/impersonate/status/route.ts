@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function GET() {
   try {
@@ -58,7 +59,7 @@ export async function GET() {
 
     return NextResponse.json({ impersonatedUser });
   } catch (error) {
-    console.error('Error checking impersonation status:', error);
+    logger.error('Error checking impersonation status:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

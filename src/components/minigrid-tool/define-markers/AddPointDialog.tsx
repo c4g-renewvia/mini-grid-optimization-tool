@@ -19,6 +19,8 @@ interface AddPointDialogProps {
     type: 'source' | 'terminal' | 'pole';
   }) => void;
   onConfirm: () => void;
+  /** The solvers support a single power source. */
+  hasSource: boolean;
 }
 
 export default function AddPointDialog({
@@ -27,6 +29,7 @@ export default function AddPointDialog({
   newPointDetails,
   onNewPointDetailsChange,
   onConfirm,
+  hasSource,
 }: AddPointDialogProps) {
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,7 +68,9 @@ export default function AddPointDialog({
                 className='col-span-3 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-emerald-500 focus:ring-emerald-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:border-emerald-500'
               >
                 <option value='terminal'>Terminal</option>
-                <option value='source'>Source</option>
+                <option value='source' disabled={hasSource}>
+                  Source{hasSource ? ' (only one allowed)' : ''}
+                </option>
                 <option value='pole'>Pole</option>
               </select>
             </div>
@@ -88,7 +93,6 @@ export default function AddPointDialog({
                 className='col-span-3 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-emerald-500 focus:ring-emerald-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:border-emerald-500'
               />
             </div>
-
           </div>
           <DialogFooter>
             <button

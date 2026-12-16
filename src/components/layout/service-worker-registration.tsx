@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
+import { logger } from '@/lib/logger';
 
 export function ServiceWorkerRegistration() {
   const { toast } = useToast();
@@ -41,7 +42,7 @@ export function ServiceWorkerRegistration() {
           });
         })
         .catch((error) => {
-          console.error('Service Worker registration failed:', error);
+          logger.error('Service Worker registration failed:', error);
         });
 
       if ('caches' in window) {

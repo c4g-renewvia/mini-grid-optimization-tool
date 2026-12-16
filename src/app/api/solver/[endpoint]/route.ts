@@ -1,4 +1,10 @@
 import { NextResponse } from 'next/server';
+import { env } from '@/lib/env';
+import { clientIp, createRateLimiter } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
+
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+const checkRate = createRateLimiter(30, 60_000);
 
 const methods = new Map([
   ['solvers', 'GET'],
@@ -24,15 +30,31 @@ async function proxy(request: Request, { params }: RouteContext) {
     );
   }
 
+  const rate = checkRate(clientIp(request));
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { detail: 'Too many solver requests. Please wait and try again.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+      }
+    );
+  }
+
+  const declaredLength = Number(request.headers.get('content-length') ?? 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      { detail: 'Request body is too large' },
+      { status: 413 }
+    );
+  }
+
   const backendUrl =
-    process.env.BACKEND_URL?.trim() ||
-    (process.env.NODE_ENV !== 'production' ||
-    process.env.OFFLINE_MODE === 'true'
-      ? 'http://localhost:8000'
-      : '');
+    env.backendUrl ||
+    (!env.isProduction || env.isOffline ? 'http://localhost:8000' : '');
 
   if (!backendUrl) {
-    console.error('BACKEND_URL is not configured for the solver API.');
+    logger.error('BACKEND_URL is not configured for the solver API.');
     return NextResponse.json(
       {
         detail:
@@ -42,18 +64,30 @@ async function proxy(request: Request, { params }: RouteContext) {
     );
   }
 
-  let url: URL;
-  try {
-    url = new URL(`${backendUrl.replace(/\/+$/, '')}/${endpoint}`);
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      throw new Error('BACKEND_URL must use HTTP or HTTPS.');
-    }
-    url.search = new URL(request.url).search;
-  } catch (error) {
-    console.error('Invalid solver BACKEND_URL:', error);
+  const invalidBackend = (reason: unknown) => {
+    logger.error('Invalid solver BACKEND_URL:', reason);
     return NextResponse.json(
       { detail: 'Solver backend configuration is invalid.' },
       { status: 503 }
+    );
+  };
+
+  let url: URL;
+  try {
+    url = new URL(`${backendUrl.replace(/\/+$/, '')}/${endpoint}`);
+  } catch (error) {
+    return invalidBackend(error);
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    return invalidBackend('BACKEND_URL must use HTTP or HTTPS.');
+  }
+  url.search = new URL(request.url).search;
+
+  const body = method === 'POST' ? await request.text() : undefined;
+  if (body && Buffer.byteLength(body) > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      { detail: 'Request body is too large' },
+      { status: 413 }
     );
   }
 
@@ -61,7 +95,7 @@ async function proxy(request: Request, { params }: RouteContext) {
     const response = await fetch(url, {
       method,
       headers: method === 'POST' ? { 'Content-Type': 'application/json' } : {},
-      body: method === 'POST' ? await request.text() : undefined,
+      body,
       cache: 'no-store',
       signal: request.signal,
       redirect: 'error',
@@ -76,7 +110,7 @@ async function proxy(request: Request, { params }: RouteContext) {
       },
     });
   } catch (error) {
-    console.error('Solver backend request failed:', error);
+    logger.error('Solver backend request failed:', error);
     return NextResponse.json(
       { detail: 'Could not reach the solver backend. Please try again later.' },
       { status: 502 }

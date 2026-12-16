@@ -15,6 +15,9 @@ model MiniGridRun {
   lowVoltageCost  Float?
   highVoltageCost Float?
 
+  // Pole/terminal length limits used for the run; null for runs saved before this existed
+  lengthConstraints Json?
+
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])

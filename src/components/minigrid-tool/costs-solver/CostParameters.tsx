@@ -58,21 +58,15 @@ export default function CostParameters({
   // Max constraints
   lowVoltagePoleToPoleMaxLength,
   lowVoltagePoleToTerminalMaxLength,
-  highVoltagePoleToPoleLengthConstraint,
-  highVoltagePoleToTerminalMaxLength,
 
   // Min constraints
   lowVoltagePoleToTerminalMinLength,
-  highVoltagePoleToTerminalMinLength,
 
   // Handlers
   onLowVoltagePoleToPoleChange,
   onLowVoltagePoleToTerminalChange,
-  onHighVoltagePoleToPoleChange,
-  onHighVoltagePoleToTerminalChange,
 
   onLowVoltagePoleToTerminalMinimumChange,
-  onHighVoltagePoleToTerminalMinimumChange,
 }: CostParametersProps) {
   const input =
     'w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-right text-sm text-zinc-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white';

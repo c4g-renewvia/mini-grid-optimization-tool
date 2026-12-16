@@ -30,18 +30,14 @@ export interface PoleInsertionResult {
 }
 
 /** Max wire length for a segment; 0 means the constraint is disabled. */
-export function maxLengthFor(
-  a: NodeType,
-  b: NodeType,
-  limits: LengthConstraintsBase
-) {
+function maxLengthFor(a: NodeType, b: NodeType, limits: LengthConstraintsBase) {
   // The backend treats the source like a pole: only terminal edges use the terminal limit.
   return a === 'terminal' || b === 'terminal'
     ? limits.poleToTerminalMaxLength
     : limits.poleToPoleMaxLength;
 }
 
-export function createPoleFactory(nodes: MiniGridNode[]) {
+function createPoleFactory(nodes: MiniGridNode[]) {
   let nextIndex = nodes.reduce((max, n) => Math.max(max, n.index), 0) + 1;
   let nextNumber =
     nodes.reduce((max, n) => {

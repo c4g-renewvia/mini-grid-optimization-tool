@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { ensureWebPushConfigured, publicKey } from '@/lib/web-push';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error subscribing to push notifications:', error);
+    logger.error('Error subscribing to push notifications:', error);
     return NextResponse.json(
       { error: 'Failed to subscribe to notifications' },
       { status: 500 }
@@ -57,7 +58,7 @@ export async function DELETE() {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error unsubscribing from push notifications:', error);
+    logger.error('Error unsubscribing from push notifications:', error);
     return NextResponse.json(
       { error: 'Failed to unsubscribe from notifications' },
       { status: 500 }

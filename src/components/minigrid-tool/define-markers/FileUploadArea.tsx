@@ -140,6 +140,8 @@ Building,terminal,3.75772,34.722045`;
                 Supported File Formats
               </h2>
               <button
+                type='button'
+                aria-label='Close'
                 onClick={() => setShowExamples(false)}
                 className='text-2xl leading-none text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300'
               >

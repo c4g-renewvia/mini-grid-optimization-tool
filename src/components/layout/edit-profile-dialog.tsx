@@ -14,6 +14,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { updateProfile } from '@/lib/api/user';
+import { logger } from '@/lib/logger';
 
 export function EditProfileDialog({
   isOpen,
@@ -33,17 +35,7 @@ export function EditProfileDialog({
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/users', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update profile');
-      }
-
-      const updatedUser = await response.json();
+      const updatedUser = await updateProfile({ name, email });
 
       await update({ name: updatedUser.name, email: updatedUser.email });
 
@@ -54,7 +46,7 @@ export function EditProfileDialog({
 
       onClose();
     } catch (error) {
-      console.error('Error updating profile:', error);
+      logger.error('Error updating profile:', error);
       toast({
         title: 'Error',
         description: 'Failed to update profile. Please try again.',

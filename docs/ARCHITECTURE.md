@@ -92,7 +92,6 @@ The Mini-Grid Optimization Tool is a full-stack web application that helps users
 │  ┌────────────────────────────────────────────────────────────────────┐     │
 │  │        Utilities & Services                                         │     │
 │  │  • Web Push Service                                                 │     │
-│  │  • Email Service (Resend)                                           │     │
 │  │  • CSV Export Utility                                               │     │
 │  │  • Authentication Helper                                            │     │
 │  └────────────────────────────────────────────────────────────────────┘     │
@@ -228,7 +227,6 @@ The Mini-Grid Optimization Tool is a full-stack web application that helps users
 
 #### External Integrations
 - **Google Maps API**: Location visualization
-- **Resend Email**: Transactional emails
 - **Web Push Protocol**: Browser notifications
 
 ---

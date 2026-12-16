@@ -1,8 +1,10 @@
 import { Footer } from '@/components/layout/footer';
 import { ServiceWorkerRegistration } from '@/components/layout/service-worker-registration';
 import { ThemeProvider } from '@/components/layout/theme-provider';
+import { DialogsProvider } from '@/components/layout/dialogs-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { auth } from '@/lib/auth';
+import { env } from '@/lib/env';
 import type { Metadata, Viewport } from 'next';
 import { SessionProvider } from 'next-auth/react';
 import localFont from 'next/font/local';
@@ -24,8 +26,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: 'Mini-Grid Optimizer',
-  description:
-    'Computing for Good - Renewvia Project',
+  description: 'Computing for Good - Renewvia Project',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -60,17 +61,15 @@ export default async function RootLayout({
   const session = await auth();
   // Runtime Maps key for offline mode; falls back to build-time NEXT_PUBLIC_ var.
   const appConfig = {
-    mapsKey:
-      process.env.GOOGLE_MAPS_API_KEY ??
-      process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ??
-      '',
+    mapsKey: env.googleMapsApiKey ?? '',
   };
   return (
     <html lang='en' suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `window.__APP_CONFIG__=${JSON.stringify(appConfig)};`,
+            // Escape "<" so config values can never terminate the script tag.
+            __html: `window.__APP_CONFIG__=${JSON.stringify(appConfig).replace(/</g, '\\u003c')};`,
           }}
         />
       </head>
@@ -79,6 +78,7 @@ export default async function RootLayout({
       >
         <ThemeProvider attribute='class' defaultTheme='system' enableSystem>
           <SessionProvider session={session}>
+            <DialogsProvider>
               <ServiceWorkerRegistration />
               <div className='mt-16 min-h-[calc(100dvh-8.4rem)]'>
                 {children}
@@ -87,6 +87,7 @@ export default async function RootLayout({
               </div>
               <Footer />
               <Toaster />
+            </DialogsProvider>
           </SessionProvider>
         </ThemeProvider>
       </body>

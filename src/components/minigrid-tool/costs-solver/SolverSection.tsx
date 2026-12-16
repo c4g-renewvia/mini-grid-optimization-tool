@@ -1,17 +1,21 @@
 'use client';
 
-import React from 'react';
 import SolverConfiguration from './SolverConfiguration';
 import SectionHeader from '../SectionHeader';
-import type { MiniGridNode, Solvers } from '@/types/minigrid';
+import type {
+  MiniGridNode,
+  ParamValue,
+  ParamValues,
+  Solvers,
+} from '@/types/minigrid';
 
 interface SolverSectionProps {
   // All SolverConfiguration props
   solvers: Solvers[];
   selectedSolverName: string;
   onSolverChange: (name: string) => void;
-  paramValues: Record<string, any>;
-  onParamChange: (paramName: string, value: any) => void;
+  paramValues: ParamValues;
+  onParamChange: (paramName: string, value: ParamValue) => void;
   useExistingPoles: boolean;
   onUseExistingPolesChange: (value: boolean) => void;
   poleCount: number;
