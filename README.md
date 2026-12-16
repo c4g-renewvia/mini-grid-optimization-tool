@@ -1,14 +1,14 @@
 # Mini-Grid Optimization Tool
 
 The **Mini-Grid Optimization Tool** is a full-stack web application designed to help engineers and planners optimize mini-grid network designs.
-The the mini-grid layout problem is a challenging NP-hard combinatorial optimization problem that involves connecting a set of nodes
+The mini-grid layout problem is a challenging NP-hard combinatorial optimization problem that involves connecting a set of nodes
 (representing households, businesses, or other terminal/demand points) to a power source with a cost-effective network of poles and lines.
 
 ### Terminology:
 
 - Terminal Node: A point that requires power (e.g., a household or business).
 - Pole Node: A point that power can travel through (e.g., a transformer or substation).
-- Source Node: A point that provides power (e.g., a generator or main grid connection).
+- Source Node: A point that provides power (e.g., a generator or main grid connection). A network has exactly one source; the solvers are designed for a single power source, so solving and the network check report an error if there is more than one.
 - Edge: A connection between nodes that can be either low-voltage (up to 30m) or high-voltage (up to 50m), with different costs.
 
 ### Current Problem Constraints
@@ -16,6 +16,8 @@ The the mini-grid layout problem is a challenging NP-hard combinatorial optimiza
 - Maximum length of wire between poles (e.g., 30m for low-voltage lines, 50m for high-voltage lines)
 - Maximum length of wire between poles and terminal nodes (e.g., 20m)
 - Terminal Nodes are sink nodes (no wires allowed between terminal nodes)
+
+The length limits are editable in the app. They are saved with each mini-grid and restored when it is loaded.
 
 ---
 
@@ -47,7 +49,10 @@ Allows users to:
 - **Interactive Map Interface**: Place and manage nodes directly on Google Maps.
 - **Advanced Optimization Solvers**: Multiple algorithms including MST, Steiner Tree approximations, and Local Optimization.
 - **Cost Analysis**: Real-time cost breakdown based on poles, low-voltage lines, and high-voltage lines.
-- **Data Management**: Import/Export node data via CSV and KML; save and revisit previous optimization runs.
+- **Data Management**: Import/Export node data via CSV, KML and Excel; save and revisit previous optimization runs.
+- **Saved Mini-Grids**: Signed-in users can save up to 10 runs. Each card shows terminals, poles, total wire length, cost and the length constraints, which are restored on load.
+- **Guided Onboarding**: A welcome tour, a solver guide, and an offer to load example data.
+- **Undo/Redo**: Full edit history for node and edge changes.
 - **Progressive Web App (PWA)**: Installable on mobile and desktop with offline support.
 
 ---
@@ -57,7 +62,7 @@ Allows users to:
 The tool includes several pluggable solvers located in `backend/mini_grid_solver/solvers/`:
 
 - **MST Solver**: Uses Minimum Spanning Tree to connect all nodes with minimal total length.
-- **Greedy Iterative Steiner Solver**: An iterative approach to finding Steiner points to reduce network cost.
+- **Simple Algorithm Steiner Solver**: Groups terminals into clusters around anchor terminals, connects one pole per cluster to its terminals, joins those poles to the source with a minimum spanning tree, then splits overlong edges to meet the length limits.
 - **Disk-Based Steiner Solver**: Optimizes network topology based on disk geometry constraints.
 - **Local Optimization**: A post-processing step that refines existing solutions to further minimize costs.
 
@@ -74,6 +79,7 @@ To enable the above concepts, the tool provides a modular system with 2 componen
 - **Backend API**: FastAPI (Python 3.13)
 - **Database**: PostgreSQL with Prisma ORM
 - **Authentication**: NextAuth.js (Google OAuth)
+- **Validation**: Zod schemas for API request bodies
 - **Optimization**: NetworkX, SciPy, Shapely, Scikit-learn
 
 For more details, see [ARCHITECTURE.md](docs/ARCHITECTURE.md) and [architecture.png](docs/architecture.png).
@@ -119,6 +125,8 @@ Before you begin, ensure you have the following installed:
    the original secret or save the API key again. Keys deleted by older versions
    must be saved again.
 
+   Other variables: `DATABASE_URL`, `AUTH_SECRET` and `NEXTAUTH_URL` (see `example.env`), and `BACKEND_URL` (the solver API, see below). Environment access goes through `src/lib/env.ts`; in production the server refuses to start without `DATABASE_URL`.
+
    (Note: No environment variables are required for Docker Deployment)
 
 ### Local Development
@@ -139,6 +147,19 @@ pnpm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) to view the app.
+
+Other useful scripts:
+
+```bash
+pnpm test         # unit and component tests (node:test + Testing Library)
+pnpm lint         # ESLint (console.* is an error; use src/lib/logger.ts)
+pnpm format       # Prettier check (format:fix to write)
+npx tsc --noEmit  # type check
+```
+
+CI runs the type check, lint and tests on every push and pull request.
+
+After pulling changes that add a Prisma migration, apply it with `pnpm exec prisma migrate deploy` (the Docker setup does this on start). The build only runs `prisma generate`, so hosted databases must be migrated separately. Offline mode uses `prisma db push` instead.
 
 #### 2. Backend (Optimization Solver)
 
@@ -171,7 +192,7 @@ duration limits.
 
 Install and run Docker Compose (V2.X+) (Desktop). [Docker Compose](https://docs.docker.com/compose/install) is required for local development.
 
-Rename `.env.example` to `.env`.
+Copy `example.env` to `.env`.
 
 ```bash
 # Using Make
@@ -238,6 +259,7 @@ Download the `.dmg` (macOS), `.exe` (Windows), or `.AppImage` (Linux) from GitHu
 - **Database**: [PostgreSQL](https://www.postgresql.org/), [Prisma](https://www.prisma.io/)
 - **State & Auth**: [NextAuth.js](https://authjs.dev/), [React Context](https://react.dev/learn/passing-data-deeply-with-context)
 - **DevOps**: [Docker](https://www.docker.com/), [GitHub Actions](https://github.com/features/actions), [Nginx](https://nginx.org/)
+- **Testing**: Node's built-in test runner, [Testing Library](https://testing-library.com/), [jsdom](https://github.com/jsdom/jsdom), [Zod](https://zod.dev/)
 - **Libraries**: [NetworkX](https://networkx.org/), [Shapely](https://shapely.readthedocs.io/), [SciPy](https://scipy.org/), [Pandas](https://pandas.pydata.org/)
 
 ---
