@@ -1,31 +1,20 @@
 'use client';
 
-import React, { useState } from 'react';
-import { MiniGridNode, SolverInfo } from '@/types/minigrid';
+import { useState } from 'react';
+import type {
+  MiniGridNode,
+  ParamValue,
+  ParamValues,
+  Solvers,
+} from '@/types/minigrid';
 import SolverGuideDialog from './SolverGuideDialog';
-
-interface SolverParam {
-  name: string;
-  type?: string; // Accommodates 'integer', 'float', 'number', 'bool', 'string', etc.
-  default: any; // Changed from number to any
-  min?: number;
-  max?: number;
-  options?: string[]; // Added to support dropdown lists
-  description?: string;
-}
-
-interface Solvers {
-  name: string;
-  params: SolverParam[];
-  info?: SolverInfo | null;
-}
 
 interface SolverConfigurationProps {
   solvers: Solvers[];
   selectedSolverName: string;
   onSolverChange: (_solverName: string) => void;
-  paramValues: Record<string, any>; // Changed from number to any
-  onParamChange: (_paramName: string, _value: any) => void; // Changed value to any
+  paramValues: ParamValues;
+  onParamChange: (_paramName: string, _value: ParamValue) => void;
   useExistingPoles: boolean;
   onUseExistingPolesChange: (_use: boolean) => void;
   poleCount: number;
@@ -199,7 +188,7 @@ export default function SolverConfiguration({
                     {param.options && param.options.length > 0 ? (
                       <select
                         id={`param-${param.name}`}
-                        value={val}
+                        value={String(val)}
                         onChange={(e) =>
                           onParamChange(param.name, e.target.value)
                         }
@@ -223,7 +212,7 @@ export default function SolverConfiguration({
                               ? 0.01
                               : undefined
                         }
-                        value={val}
+                        value={String(val)}
                         onChange={(e) =>
                           onParamChange(param.name, e.target.value)
                         }

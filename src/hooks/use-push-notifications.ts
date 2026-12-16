@@ -3,6 +3,13 @@
 import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 
+import {
+  getVapidPublicKey,
+  subscribeToPush,
+  unsubscribeFromPush,
+} from '@/lib/api/notifications';
+import { logger } from '@/lib/logger';
+
 interface PushNotificationState {
   isSupported: boolean;
   isSubscribed: boolean;
@@ -42,7 +49,7 @@ export function usePushNotifications() {
           isSubscribed: !!subscription,
         }));
       } catch (error) {
-        console.error('Error checking subscription status:', error);
+        logger.error('Error checking subscription status:', error);
         setState((prev) => ({
           ...prev,
           error: 'Failed to check subscription status',
@@ -90,8 +97,7 @@ export function usePushNotifications() {
       }
 
       // Get VAPID public key
-      const response = await fetch('/api/notifications/subscribe');
-      const { publicKey } = await response.json();
+      const { publicKey } = await getVapidPublicKey();
 
       // Register service worker and get subscription
       const registration = await navigator.serviceWorker.ready;
@@ -101,17 +107,7 @@ export function usePushNotifications() {
       });
 
       // Send subscription to server
-      const subscribeResponse = await fetch('/api/notifications/subscribe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ subscription }),
-      });
-
-      if (!subscribeResponse.ok) {
-        throw new Error('Failed to subscribe to notifications');
-      }
+      await subscribeToPush(subscription);
 
       setState((prev) => ({
         ...prev,
@@ -120,7 +116,7 @@ export function usePushNotifications() {
       }));
       return true;
     } catch (error) {
-      console.error('Error subscribing to push notifications:', error);
+      logger.error('Error subscribing to push notifications:', error);
       setState((prev) => ({
         ...prev,
         isLoading: false,
@@ -142,13 +138,7 @@ export function usePushNotifications() {
       }
 
       // Remove subscription from server
-      const response = await fetch('/api/notifications/subscribe', {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to unsubscribe from notifications');
-      }
+      await unsubscribeFromPush();
 
       setState((prev) => ({
         ...prev,
@@ -157,7 +147,7 @@ export function usePushNotifications() {
       }));
       return true;
     } catch (error) {
-      console.error('Error unsubscribing from push notifications:', error);
+      logger.error('Error unsubscribing from push notifications:', error);
       setState((prev) => ({
         ...prev,
         isLoading: false,

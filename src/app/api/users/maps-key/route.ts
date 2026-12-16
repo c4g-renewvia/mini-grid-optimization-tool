@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { decryptMapsApiKey, encryptMapsApiKey } from '@/lib/maps-key-crypto';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 function isValidMapsKey(apiKey: string) {
   const trimmed = apiKey.trim();
@@ -37,7 +38,7 @@ export async function GET() {
 
     return NextResponse.json({ hasKey: true, apiKey });
   } catch (error) {
-    console.error(
+    logger.error(
       'Failed to decrypt stored Google Maps API key; encrypted data preserved:',
       error
     );
@@ -85,7 +86,7 @@ export async function PUT(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error storing Google Maps API key:', error);
+    logger.error('Error storing Google Maps API key:', error);
     return NextResponse.json({ error: 'Failed to save key' }, { status: 500 });
   }
 }
@@ -110,7 +111,7 @@ export async function DELETE() {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting Google Maps API key:', error);
+    logger.error('Error deleting Google Maps API key:', error);
     return NextResponse.json(
       { error: 'Failed to delete key' },
       { status: 500 }

@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { prisma } from '@/lib/prisma';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import type { User } from '../../prisma/generated/prisma/client';
@@ -6,8 +7,8 @@ import Google from 'next-auth/providers/google';
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 
-const isOffline = process.env.OFFLINE_MODE === 'true';
-const hasOfflineAuth = !!process.env.AUTH_GOOGLE_ID;
+const isOffline = env.isOffline;
+const hasOfflineAuth = env.hasGoogleAuth;
 const useAnonymousFallback = isOffline && !hasOfflineAuth;
 
 const ANONYMOUS_SESSION: Session = {
@@ -106,9 +107,11 @@ const anonymousHandlers = {
   POST: real.handlers.POST,
 };
 
-export const handlers = useAnonymousFallback ? anonymousHandlers : real.handlers;
+export const handlers = useAnonymousFallback
+  ? anonymousHandlers
+  : real.handlers;
 export const auth = (
-  useAnonymousFallback ? (async () => ANONYMOUS_SESSION) : real.auth
+  useAnonymousFallback ? async () => ANONYMOUS_SESSION : real.auth
 ) as typeof real.auth;
 export const signIn = real.signIn;
 export const signOut = real.signOut;

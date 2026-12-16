@@ -1,7 +1,7 @@
 import type { MiniGridEdge, MiniGridNode } from '@/types/minigrid';
 
-export type IssueCategory = 'disconnected' | 'loop' | 'inefficient';
-export type IssueSeverity = 'error' | 'warning';
+export type IssueCategory = 'source' | 'disconnected' | 'loop' | 'inefficient';
+type IssueSeverity = 'error' | 'warning';
 
 export interface NetworkIssue {
   id: string;
@@ -20,8 +20,8 @@ export interface ValidationLimits {
 
 // A terminal is flagged when its route from the source is this many times
 // longer than the straight line AND wastes at least DETOUR_MIN_EXTRA_M.
-export const DETOUR_RATIO = 2;
-export const DETOUR_MIN_EXTRA_M = 50;
+const DETOUR_RATIO = 2;
+const DETOUR_MIN_EXTRA_M = 50;
 
 const isNetworkNode = (n: MiniGridNode) =>
   n.type === 'source' || n.type === 'terminal' || n.type === 'pole';
@@ -61,6 +61,18 @@ export function validateNetwork(
 
   const sources = netNodes.filter((n) => n.type === 'source');
   const terminals = netNodes.filter((n) => n.type === 'terminal');
+
+  // ---- Source ----
+  if (sources.length > 1) {
+    issues.push({
+      id: 'multiple-sources',
+      category: 'source',
+      severity: 'error',
+      title: `${sources.length} source nodes found`,
+      detail: `Only one power source is supported (${sources.map((s) => s.name).join(', ')}). Delete the extras.`,
+      nodeIndices: sources.map((s) => s.index),
+    });
+  }
 
   // ---- Disconnected ----
   if (sources.length === 0 && terminals.length > 0) {

@@ -1,7 +1,6 @@
 'use client';
 
-import React from 'react';
-import type { MiniGridRun } from '@/types/minigrid';
+import type { MiniGridNode, MiniGridRun } from '@/types/minigrid';
 import SectionHeader from './SectionHeader';
 
 interface SavedGridsSectionProps {
@@ -13,6 +12,9 @@ interface SavedGridsSectionProps {
   isAuthenticated: boolean;
   saving: boolean;
 }
+
+const countByType = (run: MiniGridRun, type: MiniGridNode['type']) =>
+  run.miniGridNodes?.filter((n) => n.type === type).length ?? 0;
 
 export default function SavedGridsSection({
   savedRuns,
@@ -99,10 +101,22 @@ export default function SavedGridsSection({
                   <p className='mt-1 text-xs text-zinc-600 dark:text-zinc-500'>
                     {new Date(run.createdAt).toLocaleString()}
                     <br />
-                    {run.miniGridNodes?.length || 0} nodes •{' '}
+                    {countByType(run, 'terminal')} terminals •{' '}
+                    {countByType(run, 'pole')} poles •{' '}
+                    {Math.round(run.costBreakdown.totalMeters).toLocaleString()}{' '}
+                    m wire •{' '}
                     <span className='font-medium text-emerald-600 dark:text-green-400'>
                       ${run.costBreakdown.grandTotal.toLocaleString()}
                     </span>
+                    {run.lengthConstraints && (
+                      <span className='mt-0.5 block'>
+                        pole–pole ≤{' '}
+                        {run.lengthConstraints.low.poleToPoleMaxLength} m,
+                        pole–terminal{' '}
+                        {run.lengthConstraints.low.poleToTerminalMinLength}–
+                        {run.lengthConstraints.low.poleToTerminalMaxLength} m
+                      </span>
+                    )}
                   </p>
                 </div>
               ))}

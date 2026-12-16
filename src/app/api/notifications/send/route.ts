@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { ensureWebPushConfigured, webpush } from '@/lib/web-push';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
         await webpush.sendNotification(subscription, notificationPayload);
         return { success: true, userId: user.id };
       } catch (error) {
-        console.error(`Failed to send notification to user ${user.id}:`, error);
+        logger.error(`Failed to send notification to user ${user.id}:`, error);
         // If the subscription is invalid, remove it from the database
         if (
           error &&
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
       results,
     });
   } catch (error) {
-    console.error('Error sending push notifications:', error);
+    logger.error('Error sending push notifications:', error);
     return NextResponse.json(
       { error: 'Failed to send notifications' },
       { status: 500 }

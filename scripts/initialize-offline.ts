@@ -27,15 +27,6 @@ function writeEnv(env: Record<string, string>) {
   writeFileSync(ENV_PATH, out + '\n');
 }
 
-function run(cmd: string, args: string[]): Promise<void> {
-  return new Promise((resolveP, reject) => {
-    const child = spawn(cmd, args, { stdio: 'inherit', shell: true, cwd: ROOT });
-    child.on('exit', (code) =>
-      code === 0 ? resolveP() : reject(new Error(`${cmd} ${args.join(' ')} exited ${code}`))
-    );
-  });
-}
-
 async function main() {
   const env = readEnv();
 
@@ -71,7 +62,9 @@ async function main() {
       { stdio: 'inherit', shell: true, cwd: ROOT, env: childEnv }
     );
     child.on('exit', (code) =>
-      code === 0 ? resolveP() : reject(new Error(`prisma db push exited ${code}`))
+      code === 0
+        ? resolveP()
+        : reject(new Error(`prisma db push exited ${code}`))
     );
   });
 
@@ -83,7 +76,9 @@ async function main() {
       { stdio: 'inherit', shell: true, cwd: ROOT, env: childEnv }
     );
     child.on('exit', (code) =>
-      code === 0 ? resolveP() : reject(new Error(`prisma generate exited ${code}`))
+      code === 0
+        ? resolveP()
+        : reject(new Error(`prisma generate exited ${code}`))
     );
   });
 

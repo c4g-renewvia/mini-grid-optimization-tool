@@ -1,7 +1,5 @@
 'use client';
 
-import React from 'react';
-
 interface TestDataGeneratorProps {
   selectedCount: number;
   onCountChange: (_count: number) => void;

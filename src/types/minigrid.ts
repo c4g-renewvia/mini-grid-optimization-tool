@@ -21,8 +21,6 @@ export interface MiniGridNode {
 
 // ====================== SERVER / BACKEND CONTRACT TYPES ======================
 
-export type NodeType = 'source' | 'terminal' | 'pole' | 'info' | 'pme';
-
 export interface LengthConstraintsBase {
   poleToPoleMaxLength: number;
   poleToTerminalMaxLength: number;
@@ -34,7 +32,7 @@ export interface LengthConstraints {
   high: LengthConstraintsBase;
 }
 
-export interface Costs {
+interface Costs {
   poleCost: number;
   lowVoltageCostPerMeter: number;
   highVoltageCostPerMeter: number;
@@ -46,7 +44,7 @@ export interface Costs {
  */
 export interface SolverRequest {
   solver: string;
-  params: Record<string, any>; // matches Python Dict[str, Any]
+  params: ParamValues; // matches Python Dict[str, Any]
   nodes: MiniGridNode[]; // reuse your existing type
   edges?: MiniGridEdge[]; // optional, defaults to []
   voltageLevel: 'low' | 'high';
@@ -55,34 +53,6 @@ export interface SolverRequest {
   usePoles?: boolean; // defaults to true in Python
   debug?: number; // defaults to 0
 }
-
-// Optional: If you want a stricter version that matches the defaults
-export const defaultSolverRequest = (nodes: MiniGridNode[]): SolverRequest => ({
-  solver: 'SimpleMSTSolver',
-  params: {},
-  nodes,
-  edges: [],
-  voltageLevel: 'low',
-  lengthConstraints: {
-    low: {
-      poleToPoleMaxLength: 30,
-      poleToTerminalMaxLength: 20,
-      poleToTerminalMinLength: 5,
-    },
-    high: {
-      poleToPoleMaxLength: 0,
-      poleToTerminalMaxLength: 0,
-      poleToTerminalMinLength: 0,
-    },
-  },
-  costs: {
-    poleCost: 1000,
-    lowVoltageCostPerMeter: 20,
-    highVoltageCostPerMeter: 0,
-  },
-  usePoles: true,
-  debug: 0,
-});
 
 // ====================== COST TYPES ======================
 
@@ -116,13 +86,27 @@ export interface MiniGridRun {
   poleCost: number;
   lowVoltageCost: number;
   highVoltageCost: number;
+  /** Absent on runs saved before limits were stored. */
+  lengthConstraints?: LengthConstraints | null;
 }
 
 // ====================== SOLVER TYPES ======================
 
-export interface SolverParam {
+export type ParamValue = string | number | boolean;
+export type ParamValues = Record<string, ParamValue>;
+
+interface SolverParam {
   name: string;
-  type?: 'int' | 'str' | 'bool' | 'float';
+  // Backend names first; the long forms are tolerated aliases
+  type?:
+    | 'int'
+    | 'str'
+    | 'bool'
+    | 'float'
+    | 'integer'
+    | 'number'
+    | 'boolean'
+    | 'string';
   default: number | string | boolean;
   min?: number;
   max?: number;
@@ -143,24 +127,4 @@ export interface Solvers {
   name: string;
   params: SolverParam[];
   info?: SolverInfo | null;
-}
-
-// ====================== HELPER TYPES ======================
-
-export interface PendingPoint {
-  lat: number;
-  lng: number;
-}
-
-export interface NewPointDetails {
-  name: string;
-  type: 'source' | 'terminal' | 'pole' | 'info';
-}
-
-// ====================== STATE SNAPSHOT FOR HISTORY ======================
-
-export interface MiniGridState {
-  miniGridNodes: MiniGridNode[];
-  miniGridEdges: MiniGridEdge[];
-  costBreakdown: CostBreakdown;
 }

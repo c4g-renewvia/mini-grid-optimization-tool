@@ -8,6 +8,7 @@ import type {
   MiniGridEdge,
   MiniGridNode,
 } from '@/types/minigrid';
+import { logger } from '@/lib/logger';
 
 const storageKey = 'mini-grid-tool-workspace-v1';
 
@@ -172,7 +173,7 @@ export function useMiniGridWorkspacePersistence({
 
       onRestore(parsedWorkspace);
     } catch (storageError) {
-      console.error('Failed to restore saved workspace:', storageError);
+      logger.error('Failed to restore saved workspace:', storageError);
       onError('Could not restore the saved workspace.');
     } finally {
       setIsRestored(true);
@@ -185,7 +186,7 @@ export function useMiniGridWorkspacePersistence({
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(workspace));
     } catch (storageError) {
-      console.error('Failed to save workspace locally:', storageError);
+      logger.error('Failed to save workspace locally:', storageError);
       onError('Could not save the workspace locally.');
     }
   }, [isRestored, onError, workspace]);

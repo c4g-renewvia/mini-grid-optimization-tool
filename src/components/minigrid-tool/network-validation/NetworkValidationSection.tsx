@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import SectionHeader from '../SectionHeader';
 import type { MiniGridEdge, MiniGridNode } from '@/types/minigrid';
 import {
@@ -18,6 +18,7 @@ interface NetworkValidationSectionProps {
 }
 
 const CATEGORIES: { key: IssueCategory; label: string; ok: string }[] = [
+  { key: 'source', label: 'Power source', ok: 'Single power source' },
   {
     key: 'disconnected',
     label: 'Disconnected',
@@ -97,8 +98,8 @@ export default function NetworkValidationSection({
                 </div>
                 {key === 'inefficient' && (
                   <p className='mt-0.5 text-[10px] text-zinc-400 italic'>
-                    Note: the app allows a tolerance of under 0.1 m on
-                    length limits.
+                    Note: the app allows a tolerance of under 0.1 m on length
+                    limits.
                   </p>
                 )}
                 {list.length === 0 ? (

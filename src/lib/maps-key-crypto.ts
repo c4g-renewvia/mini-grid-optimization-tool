@@ -1,12 +1,17 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+} from 'node:crypto';
+
+import { env } from '@/lib/env';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 
 function getEncryptionKey(): Buffer {
-  const secret =
-    process.env.MAPS_KEY_ENCRYPTION_SECRET?.trim() ||
-    process.env.AUTH_SECRET?.trim();
+  const secret = env.mapsKeyEncryptionSecret || env.authSecret;
 
   if (!secret) {
     throw new Error(
@@ -53,4 +58,3 @@ export function decryptMapsApiKey(payload: {
 
   return decrypted.toString('utf8');
 }
-

@@ -3,6 +3,7 @@ import { convertFilterModelToPrisma } from '@/lib/pagination';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import Papa from 'papaparse';
+import { logger } from '@/lib/logger';
 
 interface PrismaModel {
   findMany: (_args?: unknown) => Promise<unknown[]>;
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error exporting CSV:', error);
+    logger.error('Error exporting CSV:', error);
     return NextResponse.json({ error: 'Error exporting CSV' }, { status: 500 });
   }
 }

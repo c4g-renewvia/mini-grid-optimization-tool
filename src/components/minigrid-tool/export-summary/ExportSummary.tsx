@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { computeLiveTotal } from './costs';
+import ExportOptions from './ExportOptions';
+import MapDisplayControls from './MapDisplayControls';
 import type { CostBreakdown, MiniGridNode } from '@/types/minigrid';
 
 export interface SolverSnapshot {
@@ -88,7 +90,6 @@ export default function ExportSummary({
   highVoltageCost,
   onPoleCostChange,
   onLowVoltageCostChange,
-  onHighVoltageCostChange,
   onRandomCosts,
   miniGridNodes,
   solverElapsedSeconds,
@@ -96,8 +97,8 @@ export default function ExportSummary({
   onAllowDragTerminalsChange,
   insertPolesOnDrag,
   onInsertPolesOnDragChange,
-  showEdgeLengths, // ← NEW
-  onShowEdgeLengthsChange, // ← NEW
+  showEdgeLengths,
+  onShowEdgeLengthsChange,
   showMarkerLabels,
   onShowMarkerLabelsChange,
   onDownloadKml,
@@ -248,96 +249,16 @@ export default function ExportSummary({
 
   return (
     <div className='space-y-4'>
-      {/* Map Display Controls - both checkboxes side-by-side */}
-      <div className='rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900/50'>
-        <div className='flex flex-wrap items-center gap-x-8 gap-y-4'>
-          {/* Allow Dragging Terminals */}
-          <div className='flex items-center gap-3'>
-            <input
-              type='checkbox'
-              id='allow-drag-terminals'
-              checked={allowDragTerminals}
-              onChange={(e) => onAllowDragTerminalsChange(e.target.checked)}
-              className='h-5 w-5 rounded border-zinc-300 bg-white text-purple-600 focus:ring-purple-500 dark:border-zinc-600 dark:bg-zinc-800'
-            />
-            <label
-              htmlFor='allow-drag-terminals'
-              className='cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300'
-            >
-              Allow dragging of{' '}
-              <span className='font-semibold text-blue-600 dark:text-blue-400'>
-                Terminals
-              </span>{' '}
-              (
-              <span className='text-yellow-600 dark:text-yellow-400'>
-                Poles
-              </span>{' '}
-              can always be dragged)
-            </label>
-          </div>
-
-          {/* Insert poles when a drag exceeds the length limits */}
-          <div className='flex items-center gap-3'>
-            <input
-              type='checkbox'
-              id='insert-poles-on-drag'
-              checked={insertPolesOnDrag}
-              onChange={(e) => onInsertPolesOnDragChange(e.target.checked)}
-              className='h-5 w-5 rounded border-zinc-300 bg-white text-purple-600 focus:ring-purple-500 dark:border-zinc-600 dark:bg-zinc-800'
-            />
-            <label
-              htmlFor='insert-poles-on-drag'
-              className='cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300'
-            >
-              Add{' '}
-              <span className='text-yellow-600 dark:text-yellow-400'>
-                poles
-              </span>{' '}
-              along the wire when dragged past the length limit
-            </label>
-          </div>
-
-          {/* Show Marker Labels */}
-          <div className='flex items-center gap-3'>
-            <input
-              type='checkbox'
-              id='show-marker-labels'
-              checked={showMarkerLabels}
-              onChange={(e) => onShowMarkerLabelsChange(e.target.checked)}
-              className='h-5 w-5 rounded border-zinc-300 bg-white text-purple-600 focus:ring-purple-500 dark:border-zinc-600 dark:bg-zinc-800'
-            />
-            <label
-              htmlFor='show-marker-labels'
-              className='cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300'
-            >
-              Show{' '}
-              <span className='font-semibold text-blue-600 dark:text-blue-400'>
-                Marker Labels
-              </span>
-            </label>
-          </div>
-
-          {/* Show Edge Lengths */}
-          <div className='flex items-center gap-3'>
-            <input
-              type='checkbox'
-              id='show-edge-lengths'
-              checked={showEdgeLengths}
-              onChange={(e) => onShowEdgeLengthsChange(e.target.checked)}
-              className='h-5 w-5 rounded border-zinc-300 bg-white text-purple-600 focus:ring-purple-500 dark:border-zinc-600 dark:bg-zinc-800'
-            />
-            <label
-              htmlFor='show-edge-lengths'
-              className='cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300'
-            >
-              Show{' '}
-              <span className='font-semibold text-blue-600 dark:text-blue-400'>
-                Edge Lengths
-              </span>
-            </label>
-          </div>
-        </div>
-      </div>
+      <MapDisplayControls
+        allowDragTerminals={allowDragTerminals}
+        onAllowDragTerminalsChange={onAllowDragTerminalsChange}
+        insertPolesOnDrag={insertPolesOnDrag}
+        onInsertPolesOnDragChange={onInsertPolesOnDragChange}
+        showEdgeLengths={showEdgeLengths}
+        onShowEdgeLengthsChange={onShowEdgeLengthsChange}
+        showMarkerLabels={showMarkerLabels}
+        onShowMarkerLabelsChange={onShowMarkerLabelsChange}
+      />
 
       {/* Unified Cost Summary Card */}
       <div className='overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900/50'>
@@ -560,47 +481,10 @@ export default function ExportSummary({
 
       {networkCheck}
 
-      {/* Export Options */}
-      <div
-        data-tour='export-options'
-        className='overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900/50'
-      >
-        <div className='border-b border-zinc-200 px-5 py-3 dark:border-zinc-700'>
-          <h3 className='text-sm font-bold tracking-wide text-zinc-800 uppercase dark:text-zinc-100'>
-            Export
-          </h3>
-        </div>
-
-        <div className='space-y-3 p-4'>
-          <div className='grid grid-cols-2 gap-3'>
-            <button
-              onClick={onDownloadExcel}
-              className='group flex flex-col items-start rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-800/50 dark:hover:border-emerald-500 dark:hover:bg-emerald-900/20'
-            >
-              <span className='text-xl'>📊</span>
-              <span className='mt-1 text-sm font-semibold text-zinc-800 dark:text-zinc-100'>
-                Excel workbook
-              </span>
-              <span className='text-[11px] text-zinc-500 dark:text-zinc-400'>
-                Costs, pole &amp; conductor schedules, checks
-              </span>
-            </button>
-
-            <button
-              onClick={onDownloadKml}
-              className='group flex flex-col items-start rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-left transition hover:border-purple-400 hover:bg-purple-50 dark:border-zinc-700 dark:bg-zinc-800/50 dark:hover:border-purple-500 dark:hover:bg-purple-900/20'
-            >
-              <span className='text-xl'>🌍</span>
-              <span className='mt-1 text-sm font-semibold text-zinc-800 dark:text-zinc-100'>
-                KML file
-              </span>
-              <span className='text-[11px] text-zinc-500 dark:text-zinc-400'>
-                Open the layout in Google Earth or other GIS programs
-              </span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <ExportOptions
+        onDownloadKml={onDownloadKml}
+        onDownloadExcel={onDownloadExcel}
+      />
     </div>
   );
 }

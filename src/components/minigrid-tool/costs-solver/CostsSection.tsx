@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import CostParameters from './CostParameters';
 import SectionHeader from '../SectionHeader';
 

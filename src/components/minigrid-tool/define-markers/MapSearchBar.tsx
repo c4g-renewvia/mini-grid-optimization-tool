@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { logger } from '@/lib/logger';
 
 interface MapSearchBarProps {
   map: google.maps.Map | null;
@@ -58,7 +59,7 @@ export default function MapSearchBar({
         });
       } catch (fetchError) {
         if (disposed || currentSelectionId !== selectionId) return;
-        console.error('Failed to fetch selected place details:', fetchError);
+        logger.error('Failed to fetch selected place details:', fetchError);
         setError('Could not load that location. Please select it again.');
         return;
       }
@@ -88,7 +89,7 @@ export default function MapSearchBar({
 
     const handleRequestError = (requestError: Event) => {
       ++selectionId;
-      console.error('Place autocomplete request failed:', requestError);
+      logger.error('Place autocomplete request failed:', requestError);
       setError(
         'Location search is unavailable. Verify that Places API (New) is enabled for this Maps API key.'
       );
@@ -121,7 +122,7 @@ export default function MapSearchBar({
         setIsReady(true);
       } catch (libraryError) {
         if (disposed) return;
-        console.error('Failed to load the Places library:', libraryError);
+        logger.error('Failed to load the Places library:', libraryError);
         setError(
           'Could not load location search. Please reload the page and try again.'
         );
@@ -171,7 +172,7 @@ export default function MapSearchBar({
       onPlaceSelectedRef.current(lat, lng, place.displayName || query);
       if (autocompleteRef.current) autocompleteRef.current.value = '';
     } catch (searchError) {
-      console.error('Text search failed:', searchError);
+      logger.error('Text search failed:', searchError);
       setError('Could not search for that location. Please try again.');
     }
   };

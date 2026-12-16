@@ -1,7 +1,9 @@
+import { env } from '@/lib/env';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,7 +58,7 @@ export async function POST(request: NextRequest) {
       JSON.stringify(impersonationData),
       {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: env.isProduction,
         sameSite: 'lax',
         maxAge: 60 * 60 * 24, // 24 hours
       }
@@ -64,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error('Error starting impersonation:', error);
+    logger.error('Error starting impersonation:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -118,7 +120,7 @@ export async function DELETE() {
 
     return response;
   } catch (error) {
-    console.error('Error stopping impersonation:', error);
+    logger.error('Error stopping impersonation:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

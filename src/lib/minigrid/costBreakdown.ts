@@ -10,6 +10,19 @@ interface UnitCosts {
   highVoltageCost: number;
 }
 
+export const createEmptyCostBreakdown = (): CostBreakdown => ({
+  lowVoltageMeters: 0,
+  highVoltageMeters: 0,
+  totalMeters: 0,
+  lowWireCost: 0,
+  highWireCost: 0,
+  wireCost: 0,
+  poleCount: 0,
+  poleCost: 0,
+  pointCount: 0,
+  grandTotal: 0,
+});
+
 // Rebuilds the breakdown from scratch so it can never drift from the graph.
 export function computeCostBreakdown(
   nodes: MiniGridNode[],

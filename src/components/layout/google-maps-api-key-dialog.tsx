@@ -15,6 +15,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { ApiError } from '@/lib/api/client';
+import { deleteMapsKey, getMapsKey, saveMapsKey } from '@/lib/api/user';
+import { logger } from '@/lib/logger';
 
 type GoogleMapsApiKeyDialogProps = {
   isOpen: boolean;
@@ -41,36 +44,24 @@ export function GoogleMapsApiKeyDialog({
     const loadKey = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/users/maps-key', {
-          method: 'GET',
-          cache: 'no-store',
-        });
+        const data = await getMapsKey();
 
-        const data = (await response.json()) as {
-          hasKey?: boolean;
-          apiKey?: string;
-          error?: string;
-        };
-
-        if (!response.ok) {
-          if (data.hasKey !== undefined) {
-            setHasStoredKey(data.hasKey);
-          }
-          toast({
-            title: 'Could not load key',
-            description: data.error || 'Please try again.',
-            variant: 'destructive',
-          });
-          return;
-        }
-
-        setHasStoredKey(data.hasKey === true);
+        setHasStoredKey(data.hasKey);
         setApiKey(data.apiKey ?? '');
       } catch (error) {
-        console.error(error);
+        logger.error(error);
+        if (
+          error instanceof ApiError &&
+          typeof error.data.hasKey === 'boolean'
+        ) {
+          setHasStoredKey(error.data.hasKey);
+        }
         toast({
           title: 'Could not load key',
-          description: 'Could not retrieve your saved API key. Please try again.',
+          description:
+            error instanceof ApiError
+              ? error.message
+              : 'Could not retrieve your saved API key. Please try again.',
           variant: 'destructive',
         });
       } finally {
@@ -103,23 +94,7 @@ export function GoogleMapsApiKeyDialog({
 
     setIsSaving(true);
     try {
-      const response = await fetch('/api/users/maps-key', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey }),
-      });
-
-      if (!response.ok) {
-        const data = (await response.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        toast({
-          title: 'Save failed',
-          description: data.error || 'Could not save API key.',
-          variant: 'destructive',
-        });
-        return;
-      }
+      await saveMapsKey(apiKey);
 
       const normalizedApiKey = apiKey.trim();
       setApiKey(normalizedApiKey);
@@ -131,7 +106,7 @@ export function GoogleMapsApiKeyDialog({
       });
       onOpenChangeAction(false);
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast({
         title: 'Save failed',
         description:
@@ -146,15 +121,7 @@ export function GoogleMapsApiKeyDialog({
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const response = await fetch('/api/users/maps-key', { method: 'DELETE' });
-      if (!response.ok) {
-        toast({
-          title: 'Delete failed',
-          description: 'Could not remove API key.',
-          variant: 'destructive',
-        });
-        return;
-      }
+      await deleteMapsKey();
 
       setApiKey('');
       setHasStoredKey(false);
@@ -164,7 +131,7 @@ export function GoogleMapsApiKeyDialog({
         description: 'The stored Google Maps API key has been removed.',
       });
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       toast({
         title: 'Delete failed',
         description: 'Could not remove API key.',
@@ -176,7 +143,7 @@ export function GoogleMapsApiKeyDialog({
   };
 
   return (
-      <Dialog open={isOpen} onOpenChange={onOpenChangeAction}>
+    <Dialog open={isOpen} onOpenChange={onOpenChangeAction}>
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
@@ -184,8 +151,8 @@ export function GoogleMapsApiKeyDialog({
             Google Maps API Key
           </DialogTitle>
           <DialogDescription>
-            Save a personal API key for this account. The key is encrypted before
-            it is stored.
+            Save a personal API key for this account. The key is encrypted
+            before it is stored.
           </DialogDescription>
         </DialogHeader>
 
@@ -220,7 +187,7 @@ export function GoogleMapsApiKeyDialog({
               </Button>
             </div>
             {hasStoredKey && (
-              <p className='text-xs text-muted-foreground'>
+              <p className='text-muted-foreground text-xs'>
                 A key is currently stored for your account.
               </p>
             )}
@@ -236,7 +203,10 @@ export function GoogleMapsApiKeyDialog({
               <Trash2 className='mr-2 h-4 w-4' />
               Remove Key
             </Button>
-            <Button type='submit' disabled={isLoading || isSaving || isDeleting}>
+            <Button
+              type='submit'
+              disabled={isLoading || isSaving || isDeleting}
+            >
               {isSaving ? 'Saving...' : 'Save Key'}
             </Button>
           </DialogFooter>
@@ -245,4 +215,3 @@ export function GoogleMapsApiKeyDialog({
     </Dialog>
   );
 }
-

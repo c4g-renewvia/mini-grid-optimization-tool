@@ -6,8 +6,11 @@ import {
   getPaginationParams,
   getSkipValue,
 } from '@/lib/pagination';
+import { adminUpdateUserSchema, updateProfileSchema } from '@/lib/api/schemas';
+import { parseBody } from '@/lib/api/validation';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 /**
  * GET /api/users
@@ -91,7 +94,7 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json(paginatedResponse);
   } catch (error) {
-    console.error('Error fetching users:', error);
+    logger.error('Error fetching users:', error);
     return NextResponse.json(
       { error: 'Error fetching users' },
       { status: 500 }
@@ -135,17 +138,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
 
-  const user = await req.json();
+  const parsed = await parseBody(req, adminUpdateUserSchema);
+  if (!parsed.ok) return parsed.response;
+  const { id, ...fields } = parsed.data;
 
   try {
     const updatedUser = await prisma.user.update({
-      where: { id: user.id },
-      data: { ...user, updatedAt: new Date() },
+      where: { id },
+      data: { ...fields, updatedAt: new Date() },
     });
 
     return NextResponse.json(updatedUser);
   } catch (error) {
-    console.error('Error updating user:', error);
+    logger.error('Error updating user:', error);
     return NextResponse.json({ error: 'Error updating user' }, { status: 500 });
   }
 }
@@ -185,7 +190,9 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
 
-  const { name, email } = await req.json();
+  const parsed = await parseBody(req, updateProfileSchema);
+  if (!parsed.ok) return parsed.response;
+  const { name, email } = parsed.data;
 
   try {
     const updatedUser = await prisma.user.update({
@@ -195,7 +202,7 @@ export async function PUT(req: Request) {
 
     return NextResponse.json(updatedUser);
   } catch (error) {
-    console.error('Error updating user:', error);
+    logger.error('Error updating user:', error);
     return NextResponse.json({ error: 'Error updating user' }, { status: 500 });
   }
 }
@@ -280,7 +287,7 @@ export async function DELETE(req: Request) {
       },
     });
   } catch (error) {
-    console.error('Error deleting user:', error);
+    logger.error('Error deleting user:', error);
     return NextResponse.json({ error: 'Error deleting user' }, { status: 500 });
   }
 }
